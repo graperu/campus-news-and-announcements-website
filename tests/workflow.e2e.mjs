@@ -119,7 +119,7 @@ try {
   await page.locator('#dialog button[type=submit]').click();
   await page.locator('#dialog form[aria-busy="true"]').waitFor();
   assert.ok(await page.locator('#dialog button[type=submit]').isDisabled());
-  assert.match(await page.locator('#form-progress').innerText(), /Đang lưu/);
+  assert.match(await page.locator('#form-progress').innerText(), /Đang (lưu|tải ảnh bài viết)/);
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#dialog').isVisible());
   releaseSave();

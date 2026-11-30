@@ -365,17 +365,111 @@ $('#search').onsubmit = (e) => {
   state.page = 1;
   navigate(publicUrl(state));
 };
+const AVATAR_PRESETS = [
+  { bg: '#dff3f1', shirt: '#12565c', skin: '#f6cbb0', hair: '#2c221e', style: 'short', acc: 'none', smile: 'smile' },
+  { bg: '#fde8d7', shirt: '#c85a32', skin: '#eab696', hair: '#1f1b24', style: 'bob', acc: 'rect', smile: 'grin' },
+  { bg: '#e3ecfa', shirt: '#2b548f', skin: '#f8d5bd', hair: '#4a3222', style: 'curly', acc: 'none', smile: 'wink' },
+  { bg: '#efe6fb', shirt: '#6a449b', skin: '#d99b78', hair: '#1d1a1f', style: 'bun', acc: 'round', smile: 'smile' },
+  { bg: '#e4f5e4', shirt: '#266d4a', skin: '#f2c1a0', hair: '#6b3e26', style: 'cap', acc: 'none', smile: 'grin' },
+  { bg: '#fff0d6', shirt: '#b66e14', skin: '#e0a583', hair: '#241c18', style: 'parted', acc: 'rect', smile: 'smile' },
+  { bg: '#fce4ec', shirt: '#a8365c', skin: '#f7d0b6', hair: '#3b241d', style: 'long', acc: 'none', smile: 'wink' },
+  { bg: '#e0f2fe', shirt: '#0e648c', skin: '#c98a67', hair: '#171717', style: 'beanie', acc: 'round', smile: 'grin' },
+  { bg: '#ede9fe', shirt: '#4f46a5', skin: '#f1bfa0', hair: '#7c3f23', style: 'curly', acc: 'headphones', smile: 'smile' },
+  { bg: '#dcfce7', shirt: '#176b49', skin: '#e8b08e', hair: '#2a201b', style: 'bun', acc: 'none', smile: 'grin' },
+  { bg: '#fef3c7', shirt: '#9a5b13', skin: '#f5ccb2', hair: '#1f2937', style: 'cap', acc: 'rect', smile: 'smile' },
+  { bg: '#f1f5f9', shirt: '#334e68', skin: '#dfa27f', hair: '#40271d', style: 'parted', acc: 'none', smile: 'wink' },
+  { bg: '#ffe4e6', shirt: '#be123c', skin: '#f4c6aa', hair: '#2b1f1a', style: 'bob', acc: 'headphones', smile: 'smile' },
+  { bg: '#ccfbf1', shirt: '#0f766e', skin: '#d59570', hair: '#18181b', style: 'short', acc: 'round', smile: 'grin' },
+  { bg: '#e0e7ff', shirt: '#3730a3', skin: '#f7d4bc', hair: '#5c3317', style: 'long', acc: 'rect', smile: 'smile' },
+  { bg: '#fef9c3', shirt: '#a16207', skin: '#e9b290', hair: '#27272a', style: 'beanie', acc: 'none', smile: 'wink' },
+  { bg: '#fae8ff', shirt: '#86198f', skin: '#f0be9f', hair: '#3f2a21', style: 'curly', acc: 'round', smile: 'grin' },
+  { bg: '#ecfccb', shirt: '#3f6212', skin: '#ce8f6c', hair: '#1c1917', style: 'cap', acc: 'headphones', smile: 'smile' },
+  { bg: '#ffedd5', shirt: '#c2410c', skin: '#f6ceb4', hair: '#4a2c1d', style: 'parted', acc: 'round', smile: 'grin' },
+  { bg: '#f3e8ff', shirt: '#6b21a8', skin: '#e3a886', hair: '#111827', style: 'long', acc: 'headphones', smile: 'wink' },
+  { bg: '#d1fae5', shirt: '#047857', skin: '#f8d7c0', hair: '#713f12', style: 'bun', acc: 'rect', smile: 'smile' },
+  { bg: '#e2e8f0', shirt: '#1e293b', skin: '#d89a77', hair: '#0f172a', style: 'beanie', acc: 'rect', smile: 'smile' },
+  { bg: '#ffe8cc', shirt: '#d9480f', skin: '#f3c3a4', hair: '#2f1e18', style: 'short', acc: 'headphones', smile: 'grin' },
+  { bg: '#dbeafe', shirt: '#1d4ed8', skin: '#eab594', hair: '#312e81', style: 'bob', acc: 'none', smile: 'wink' },
+];
+function hashAvatarSeed(value) {
+  let hash = 2166136261;
+  for (const ch of String(value || 'uth')) {
+    hash ^= ch.codePointAt(0) || 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+function avatarStorageKey(user) {
+  return `uth_avatar_${user?.id || user?.email || user?.name || 'guest'}`;
+}
+function getUserAvatarIndex(user) {
+  const key = avatarStorageKey(user);
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) {
+      const idx = Number.parseInt(saved, 10);
+      if (Number.isInteger(idx) && idx >= 0 && idx < AVATAR_PRESETS.length) return idx;
+    }
+  } catch {}
+  return hashAvatarSeed(key) % AVATAR_PRESETS.length;
+}
+function randomizeUserAvatar(user) {
+  const current = getUserAvatarIndex(user);
+  let next = Math.floor(Math.random() * AVATAR_PRESETS.length);
+  if (AVATAR_PRESETS.length > 1 && next === current) {
+    next =
+      (current + 1 + Math.floor(Math.random() * (AVATAR_PRESETS.length - 1))) %
+      AVATAR_PRESETS.length;
+  }
+  try {
+    localStorage.setItem(avatarStorageKey(user), String(next));
+  } catch {}
+  return next;
+}
+function avatarSvg(index) {
+  const p = AVATAR_PRESETS[index % AVATAR_PRESETS.length];
+  const hair = {
+    short: `<path d="M22 31c0-11 8-18 18-18s18 7 18 18c-3-5-8-8-18-8s-15 3-18 8Z" fill="${p.hair}"/>`,
+    bob: `<path d="M19 42c0-17 9-28 21-28s21 11 21 28c0 5-2 9-4 11V33c0-7-6-12-17-12s-17 5-17 12v20c-2-2-4-6-4-11Z" fill="${p.hair}"/>`,
+    long: `<path d="M18 48c0-20 9-34 22-34s22 14 22 34v11c-3-2-5-4-6-8V34c0-7-5-12-16-12s-16 5-16 12v17c-1 4-3 6-6 8V48Z" fill="${p.hair}"/>`,
+    curly: `<g fill="${p.hair}"><circle cx="24" cy="24" r="8"/><circle cx="33" cy="18" r="9"/><circle cx="45" cy="18" r="9"/><circle cx="55" cy="24" r="8"/><circle cx="22" cy="34" r="6"/><circle cx="58" cy="34" r="6"/></g>`,
+    bun: `<circle cx="40" cy="12" r="7" fill="${p.hair}"/><path d="M22 33c0-11 8-18 18-18s18 7 18 18c-4-6-10-9-18-9s-14 3-18 9Z" fill="${p.hair}"/>`,
+    cap: `<path d="M22 29c0-10 8-16 18-16s18 6 18 16H22Z" fill="${p.shirt}"/><path d="M20 28h42c2 0 3 2 2 4-4 1-11-1-24-1s-16 1-20 1c-2 0-2-4 0-4Z" fill="#0f3c42"/>`,
+    beanie: `<path d="M22 30c0-11 8-18 18-18s18 7 18 18H22Z" fill="${p.shirt}"/><circle cx="40" cy="11" r="4.5" fill="${p.shirt}"/><rect x="21" y="25" width="38" height="6" rx="3" fill="#0f3c42"/>`,
+    parted: `<path d="M22 33c0-12 8-19 18-19s18 7 18 19c-4-4-9-8-14-10-4 4-12 6-22 10Z" fill="${p.hair}"/>`,
+  }[p.style];
+  const eyes =
+    p.smile === 'wink'
+      ? `<circle cx="33" cy="37" r="2.2" fill="#1f2937"/><path d="M44 37c1.8-2 4.2-2 6 0" stroke="#1f2937" stroke-width="2" stroke-linecap="round" fill="none"/>`
+      : `<circle cx="33" cy="37" r="2.2" fill="#1f2937"/><circle cx="47" cy="37" r="2.2" fill="#1f2937"/>`;
+  const mouth =
+    p.smile === 'grin'
+      ? `<path d="M33 44c2.5 3.8 11.5 3.8 14 0Z" fill="#fff" stroke="#1f2937" stroke-width="1.5" stroke-linejoin="round"/>`
+      : `<path d="M34 45c3 3 9 3 12 0" stroke="#1f2937" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  const acc =
+    {
+      rect: `<g stroke="#1f2937" stroke-width="1.8" fill="none"><rect x="27.5" y="33" width="10.5" height="7.5" rx="3"/><rect x="42" y="33" width="10.5" height="7.5" rx="3"/><path d="M38 36.5h4"/></g>`,
+      round: `<g stroke="#1f2937" stroke-width="1.8" fill="none"><circle cx="33" cy="36.8" r="5.2"/><circle cx="47" cy="36.8" r="5.2"/><path d="M38.2 36.8h3.6"/></g>`,
+      headphones: `<path d="M22 36c0-11 8-19 18-19s18 8 18 19" stroke="#1f2937" stroke-width="3" fill="none"/><rect x="18" y="32" width="5.5" height="11" rx="2.7" fill="#1f2937"/><rect x="56.5" y="32" width="5.5" height="11" rx="2.7" fill="#1f2937"/>`,
+      none: '',
+    }[p.acc] || '';
+  return `<svg viewBox="0 0 80 80" role="img" aria-hidden="true"><rect width="80" height="80" rx="40" fill="${p.bg}"/><path d="M16 80c2-15 11-23 24-23s22 8 24 23H16Z" fill="${p.shirt}"/><rect x="35" y="48" width="10" height="10" rx="4" fill="${p.skin}"/><circle cx="40" cy="36" r="16" fill="${p.skin}"/>${hair}${eyes}${mouth}${acc}</svg>`;
+}
+
 let navigationCategories;
 function updateHeader() {
   const authReady = state.config.authAvailable !== false;
-  $('#account').disabled = !authReady;
-  $('#account').title = authReady ? '' : 'Không gian biên tập chưa mở';
+  const accountBtn = $('#account');
+  accountBtn.disabled = !authReady;
+  accountBtn.classList.toggle('is-avatar-only', Boolean(state.user));
+  accountBtn.title = !authReady ? 'Không gian biên tập chưa mở' : state.user ? state.user.name : '';
   $('#site-search').disabled = false;
   $('#search button').disabled = false;
   $('#site-search').value = state.query;
-  $('#account').innerHTML =
-    `<span class="account-icon" aria-hidden="true">${state.user ? esc(state.user.name.trim().charAt(0).toLocaleUpperCase('vi')) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg>'}</span><span class="account-label">${state.user ? esc(state.user.name) : authReady ? 'Đăng nhập' : 'Biên tập chưa mở'}</span><span aria-hidden="true">↗</span>`;
-  $('#account').setAttribute(
+  accountBtn.innerHTML = state.user
+    ? `<span class="account-icon account-avatar-graphic" aria-hidden="true">${avatarSvg(getUserAvatarIndex(state.user))}</span>`
+    : `<span class="account-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></span><span class="account-label">${authReady ? 'Đăng nhập' : 'Biên tập chưa mở'}</span><span aria-hidden="true">↗</span>`;
+  accountBtn.setAttribute(
     'aria-label',
     state.user
       ? `Tài khoản ${state.user.name}`
@@ -626,21 +720,17 @@ $('#account').onclick = () => {
   const { name, role } = state.user;
   const email = state.user.email || (/^[^\s@]+@[^\s@]+$/.test(name) ? name : '');
   const displayName = name === email ? '' : name;
-  const initials = (displayName || email.split('@')[0] || 'UTH')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join('')
-    .toLocaleUpperCase('vi');
   const roleLabel = { reader: 'Bạn đọc', author: 'Tác giả', editor: 'Biên tập viên' }[role];
   modal(
     `<section class="account-profile">
       <header class="account-profile-header">
-        <span class="account-profile-avatar" aria-hidden="true">${esc(initials)}</span>
+        <span class="account-profile-avatar account-avatar-graphic" aria-hidden="true">${avatarSvg(getUserAvatarIndex(state.user))}</span>
         <div class="account-profile-identity">
           <h2>Hồ sơ cá nhân</h2>
-          <span class="account-profile-role">${esc(roleLabel)}</span>
+          <div class="account-profile-meta">
+            <span class="account-profile-role">${esc(roleLabel)}</span>
+            <button id="randomize-avatar" type="button" class="button outline account-avatar-reroll">Đổi avatar ngẫu nhiên</button>
+          </div>
         </div>
       </header>
       <dl class="account-profile-details">
@@ -656,6 +746,12 @@ $('#account').onclick = () => {
       </section>
     </section>`,
   );
+  $('#randomize-avatar').onclick = () => {
+    const next = randomizeUserAvatar(state.user);
+    const preview = $('.account-profile-avatar');
+    if (preview) preview.innerHTML = avatarSvg(next);
+    updateHeader();
+  };
   $('#change-password').onclick = changePassword;
   $('#logout').onclick = async () => {
     try {

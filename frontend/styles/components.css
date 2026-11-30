@@ -866,6 +866,12 @@ form[aria-busy='true'] select {
     background: white;
     z-index: 1;
   }
+  .masthead #account.is-avatar-only {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 2px;
+  }
   .nav-shell #category-nav {
     min-height: 44px;
   }

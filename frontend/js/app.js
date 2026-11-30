@@ -74,7 +74,7 @@ async function api(path, options = {}) {
     options.body = JSON.stringify(options.body);
   }
   const response = await fetch(path, { ...options, headers });
-  if (response.status === 401 && path !== '/api/auth/login') {
+  if (response.status === 401 && !['/api/auth/login', '/api/auth/cognito'].includes(path)) {
     sessionStorage.removeItem('uth_access_token');
     const wasLoggedIn = !!state.user;
     if (state.user) {
@@ -516,7 +516,7 @@ async function login() {
     return;
   }
   if (!state.config.localAuth) {
-    await cognitoLogin();
+    accountForm('login');
     return;
   }
   modal(
@@ -541,6 +541,84 @@ async function login() {
     await dismissDialog($('#dialog'));
     updateHeader();
     openWorkspace();
+  });
+}
+const accountForms = {
+  login: ['Đăng nhập', 'Chào mừng bạn trở lại UTH Campus.'],
+  register: ['Đăng ký', 'Tạo tài khoản bạn đọc bằng địa chỉ email của bạn.'],
+  confirm: ['Xác minh email', 'Nhập mã 6 chữ số được gửi đến email của bạn.'],
+  forgot: ['Quên mật khẩu', 'Nhập email để yêu cầu mã đặt lại mật khẩu.'],
+  reset: ['Đặt lại mật khẩu', 'Nếu email đủ điều kiện, bạn sẽ nhận được mã để đặt lại mật khẩu.'],
+  'new-password': ['Đặt mật khẩu mới', 'Đặt mật khẩu riêng để hoàn tất đăng nhập lần đầu.'],
+};
+
+function accountForm(action, email = '', session = '') {
+  const [title, description] = accountForms[action];
+  const hasPassword = ['login', 'register', 'reset', 'new-password'].includes(action);
+  const hasCode = action === 'confirm' || action === 'reset';
+  const newPassword = action !== 'login';
+  const navigation = action === 'login'
+    ? '<button type="button" class="button outline" data-account-action="register">Đăng ký</button><button type="button" class="button outline" data-account-action="forgot">Quên mật khẩu?</button>'
+    : '<button type="button" class="button outline" data-account-action="login">Về đăng nhập</button>';
+  modal(`<span class="eyebrow">UTH CAMPUS</span><h2>${title}</h2><p>${description}</p>
+    <form><label for="account-email">Email</label>
+    <input id="account-email" type="email" name="email" autocomplete="username" maxlength="254" value="${esc(email)}" required>
+    ${hasCode ? '<label for="account-code">Mã xác minh</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>' : ''}
+    ${hasPassword ? `<label for="account-password">${newPassword ? 'Mật khẩu mới' : 'Mật khẩu'}</label>
+    <div class="password-field"><input id="account-password" name="password" type="password" autocomplete="${newPassword ? 'new-password' : 'current-password'}" ${newPassword ? 'minlength="12" aria-describedby="account-password-hint"' : ''} maxlength="256" required><button type="button" id="account-show-password" class="password-toggle" aria-controls="account-password" aria-pressed="false">Hiện</button></div>
+    ${newPassword ? '<p id="account-password-hint" class="hint">Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>' : ''}` : ''}
+    ${errorBox()}<div class="form-actions"><button type="submit" class="button">${title}</button>
+    ${action === 'confirm' ? '<button type="button" id="account-resend" class="button outline">Gửi lại mã</button>' : ''}
+    </div><div class="form-actions">${navigation}</div></form>`);
+  const submit = (action, values) =>
+    api('/api/auth/cognito', { method: 'POST', body: { ...values, action } });
+  for (const button of $('#dialog').querySelectorAll('[data-account-action]'))
+    button.onclick = () => accountForm(button.dataset.accountAction, $('#account-email').value);
+  const toggle = $('#account-show-password');
+  if (toggle) toggle.onclick = () => {
+    const field = $('#account-password');
+    const show = field.type === 'password';
+    field.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Ẩn' : 'Hiện';
+    toggle.setAttribute('aria-pressed', String(show));
+  };
+  const resend = $('#account-resend');
+  if (resend) resend.onclick = () => busyButton(resend, 'Đang gửi…', async () => {
+    try {
+      await submit('resend', { email: $('#account-email').value });
+      toast('Đã yêu cầu gửi lại mã xác minh.');
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+  bindForm(async (data) => {
+    let result;
+    try {
+      result = await submit(action, { ...data, session });
+    } catch (error) {
+      if (action !== 'login' || error.message !== 'Bạn cần xác minh email trước khi đăng nhập.') throw error;
+      return accountForm('confirm', data.email);
+    }
+    if (result.session) return accountForm('new-password', data.email, result.session);
+    if (action === 'register') return accountForm('confirm', data.email);
+    if (action === 'forgot') return accountForm('reset', data.email);
+    if (action === 'confirm' || action === 'reset') {
+      accountForm('login', data.email);
+      toast(action === 'confirm' ? 'Đã xác minh email. Bạn có thể đăng nhập.' : 'Đã đặt lại mật khẩu.');
+      return;
+    }
+    if (!result.accessToken) throw new Error('Không thể hoàn thành đăng nhập.');
+    sessionStorage.setItem('uth_access_token', result.accessToken);
+    try {
+      state.user = (await api('/api/auth/me', { signal: AbortSignal.timeout(15000) })).user;
+      if (!state.user) throw new Error('Phiên đăng nhập không hợp lệ.');
+    } catch (error) {
+      sessionStorage.removeItem('uth_access_token');
+      throw error;
+    }
+    await dismissDialog($('#dialog'));
+    updateHeader();
+    if (state.user.role !== 'reader') openWorkspace();
   });
 }
 $('#account').onclick = () => {
@@ -1077,31 +1155,6 @@ function editArticle(v) {
       )?.focus({ preventScroll: true });
     }
   });
-}
-async function cognitoLogin() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32)),
-    encode = (a) =>
-      btoa(String.fromCharCode(...a))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
-  const verifier = encode(bytes),
-    nonce = encode(crypto.getRandomValues(new Uint8Array(16)));
-  sessionStorage.setItem('oauth_verifier', verifier);
-  sessionStorage.setItem('oauth_state', nonce);
-  const challenge = encode(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))),
-  );
-  const p = new URLSearchParams({
-    response_type: 'code',
-    client_id: state.config.clientId,
-    redirect_uri: state.config.redirectUri,
-    scope: 'openid email profile aws.cognito.signin.user.admin',
-    state: nonce,
-    code_challenge_method: 'S256',
-    code_challenge: challenge,
-  });
-  location.assign(`${state.config.cognitoDomain}/oauth2/authorize?${p}`);
 }
 async function finishOAuth() {
   const url = new URL(location.href),

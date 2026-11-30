@@ -5,6 +5,7 @@ import { resolve, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { connect, migrate } from './db.mjs';
 import { hashPassword, verifyPassword } from './passwords.mjs';
+import { cognitoAccountAction, createCognitoAccountClient } from './cognito-auth.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const production = process.env.NODE_ENV === 'production';
@@ -354,6 +355,7 @@ export function createRequestHandler(deps = {}) {
   const cognitoDomain = deps.cognitoDomain ?? process.env.COGNITO_DOMAIN;
   const nowFn = deps.now || Date.now;
   const handlerProfiles = deps.cognitoProfiles || cognitoProfiles;
+  let cognitoAccountClient;
   const cacheTtlMs = deps.cacheTtlMs ?? COGNITO_CACHE_TTL_MS;
 
   async function userFor(req, db) {
@@ -492,6 +494,15 @@ export function createRequestHandler(deps = {}) {
           clientId: cognitoClientId || '',
           redirectUri: process.env.APP_ORIGIN ? `${process.env.APP_ORIGIN}/` : '',
         });
+      }
+      if (url.pathname === '/api/auth/cognito') {
+        allowMethods('POST');
+        if (!isProd || !cognitoIssuer || !cognitoClientId) fail(404, 'Không tìm thấy');
+        const data = await jsonBody(req, 4096);
+        if (!data || typeof data !== 'object') fail(400, 'Thông tin tài khoản không hợp lệ.');
+        cognitoAccountClient ??= deps.cognitoClient ||
+          createCognitoAccountClient(new URL(cognitoIssuer).hostname.split('.')[1]);
+        return send(200, await cognitoAccountAction(cognitoAccountClient, cognitoClientId, data, fail));
       }
       if (url.pathname === '/api/auth/login') {
         allowMethods('POST');

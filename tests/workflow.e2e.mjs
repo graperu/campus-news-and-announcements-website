@@ -80,13 +80,26 @@ try {
   await page.locator('#new-article').waitFor();
   assert.equal(await page.locator('#add-category').count(), 0);
   await page.locator('#editorial-filters').waitFor();
+  await page.setViewportSize({ width: 390, height: 650 });
+  await page.locator('#new-article').click();
+  await page.locator('#dialog').evaluate((dialog) => {
+    dialog.scrollTop = dialog.scrollHeight;
+  });
+  await page.locator('.dialog-close').click();
+  await page.locator('#dialog').waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('#new-article').click();
+  await page.mouse.click(2, 2);
+  await page.locator('#dialog').waitFor({ state: 'hidden' });
   await page.locator('#new-article').click();
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Isolated browser workflow');
-  page.once('dialog', (d) => d.dismiss());
   await page.locator('.dialog-close').click();
+  await page.locator('#draft-keep-editing').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#draft-close-confirmation').waitFor({ state: 'hidden' });
   assert.ok(await page.locator('#dialog').isVisible());
-  page.once('dialog', (d) => d.accept());
-  await page.locator('.dialog-close').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#draft-confirm-close').click();
   await page.locator('#dialog').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#dialog').isVisible(), false);
   await page.reload();
@@ -252,6 +265,24 @@ try {
     /Private browser integration content/,
   );
   await page.locator('.dialog-close').click();
+  await page.locator('#dialog').waitFor({ state: 'hidden' });
+  await logout();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#account').click();
+  await page.getByLabel('Email', { exact: true }).fill('editor@test.invalid');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = () => timeout(80);
+  });
+  await page.route('**/api/auth/login', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await route.abort().catch(() => {});
+  });
+  await page.locator('#dialog button[type=submit]').click();
+  await page.locator('#form-error').filter({ hasText: 'Máy chủ phản hồi quá lâu' }).waitFor();
+  await page.locator('.dialog-close').click();
+  await page.locator('#dialog').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   console.log(
     'Browser workflow passed: author drafts/submits; editor approves/publishes; public sees only published version; revision stays private. Test DB is isolated.',

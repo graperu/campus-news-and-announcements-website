@@ -66,6 +66,8 @@ let viewGeneration = 0,
   viewController;
 async function api(path, options = {}) {
   if (!options.method || options.method === 'GET') options.signal ??= viewController?.signal;
+  const timeout = AbortSignal.timeout(30000);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const headers = { 'X-Campus-Client': '1', ...options.headers };
   const token = sessionStorage.getItem('uth_access_token');
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -73,7 +75,14 @@ async function api(path, options = {}) {
     headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(options.body);
   }
-  const response = await fetch(path, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(path, { ...options, headers, signal });
+  } catch (error) {
+    if (timeout.aborted)
+      throw new Error('Máy chủ phản hồi quá lâu. Hãy kiểm tra trước khi gửi lại.');
+    throw error;
+  }
   if (response.status === 401 && !['/api/auth/login', '/api/auth/cognito'].includes(path)) {
     sessionStorage.removeItem('uth_access_token');
     const wasLoggedIn = !!state.user;
@@ -97,6 +106,8 @@ async function api(path, options = {}) {
   try {
     data = await response.json();
   } catch {
+    if (timeout.aborted)
+      throw new Error('Máy chủ phản hồi quá lâu. Hãy kiểm tra trước khi gửi lại.');
     throw new Error('Máy chủ chưa phản hồi. Vui lòng thử lại.');
   }
   if (!response.ok) throw new Error(data.error || `Yêu cầu thất bại (${response.status})`);
@@ -163,6 +174,7 @@ async function loadModalImage(src, selector) {
 }
 function modal(html) {
   revokeModalImage();
+  hideDraftCloseConfirmation();
   draftSession = null;
   draftDirty = false;
   if (!$('#dialog').open) dialogReturnFocus = document.activeElement;
@@ -189,11 +201,27 @@ function confirmDraftLeave() {
     )
   );
 }
+function hideDraftCloseConfirmation() {
+  $('#draft-close-confirmation').hidden = true;
+  $('#dialog-body').inert = false;
+}
 async function closeDialog() {
   if ($('#dialog form[aria-busy="true"]') || $('#dialog').dataset.closing) return;
-  if (confirmDraftLeave()) await dismissDialog($('#dialog'));
+  const confirmation = $('#draft-close-confirmation');
+  if (!confirmation.hidden) {
+    hideDraftCloseConfirmation();
+    $('.dialog-close').focus();
+  } else if (draftDirty) {
+    confirmation.hidden = false;
+    $('#dialog-body').inert = true;
+    $('#draft-keep-editing').focus();
+  } else {
+    await dismissDialog($('#dialog'));
+  }
 }
 $('.dialog-close').onclick = closeDialog;
+$('#draft-keep-editing').onclick = closeDialog;
+$('#draft-confirm-close').onclick = () => dismissDialog($('#dialog'));
 $('#dialog').addEventListener('click', (e) => {
   if (e.target === $('#dialog')) {
     const r = e.target.getBoundingClientRect();
@@ -202,6 +230,7 @@ $('#dialog').addEventListener('click', (e) => {
   }
 });
 $('#dialog').addEventListener('close', () => {
+  hideDraftCloseConfirmation();
   draftDirty = false;
   draftSession = null;
   revokeModalImage();
@@ -366,30 +395,222 @@ $('#search').onsubmit = (e) => {
   navigate(publicUrl(state));
 };
 const AVATAR_PRESETS = [
-  { bg: '#dff3f1', shirt: '#12565c', skin: '#f6cbb0', hair: '#2c221e', style: 'short', acc: 'none', smile: 'smile' },
-  { bg: '#fde8d7', shirt: '#c85a32', skin: '#eab696', hair: '#1f1b24', style: 'bob', acc: 'rect', smile: 'grin' },
-  { bg: '#e3ecfa', shirt: '#2b548f', skin: '#f8d5bd', hair: '#4a3222', style: 'curly', acc: 'none', smile: 'wink' },
-  { bg: '#efe6fb', shirt: '#6a449b', skin: '#d99b78', hair: '#1d1a1f', style: 'bun', acc: 'round', smile: 'smile' },
-  { bg: '#e4f5e4', shirt: '#266d4a', skin: '#f2c1a0', hair: '#6b3e26', style: 'cap', acc: 'none', smile: 'grin' },
-  { bg: '#fff0d6', shirt: '#b66e14', skin: '#e0a583', hair: '#241c18', style: 'parted', acc: 'rect', smile: 'smile' },
-  { bg: '#fce4ec', shirt: '#a8365c', skin: '#f7d0b6', hair: '#3b241d', style: 'long', acc: 'none', smile: 'wink' },
-  { bg: '#e0f2fe', shirt: '#0e648c', skin: '#c98a67', hair: '#171717', style: 'beanie', acc: 'round', smile: 'grin' },
-  { bg: '#ede9fe', shirt: '#4f46a5', skin: '#f1bfa0', hair: '#7c3f23', style: 'curly', acc: 'headphones', smile: 'smile' },
-  { bg: '#dcfce7', shirt: '#176b49', skin: '#e8b08e', hair: '#2a201b', style: 'bun', acc: 'none', smile: 'grin' },
-  { bg: '#fef3c7', shirt: '#9a5b13', skin: '#f5ccb2', hair: '#1f2937', style: 'cap', acc: 'rect', smile: 'smile' },
-  { bg: '#f1f5f9', shirt: '#334e68', skin: '#dfa27f', hair: '#40271d', style: 'parted', acc: 'none', smile: 'wink' },
-  { bg: '#ffe4e6', shirt: '#be123c', skin: '#f4c6aa', hair: '#2b1f1a', style: 'bob', acc: 'headphones', smile: 'smile' },
-  { bg: '#ccfbf1', shirt: '#0f766e', skin: '#d59570', hair: '#18181b', style: 'short', acc: 'round', smile: 'grin' },
-  { bg: '#e0e7ff', shirt: '#3730a3', skin: '#f7d4bc', hair: '#5c3317', style: 'long', acc: 'rect', smile: 'smile' },
-  { bg: '#fef9c3', shirt: '#a16207', skin: '#e9b290', hair: '#27272a', style: 'beanie', acc: 'none', smile: 'wink' },
-  { bg: '#fae8ff', shirt: '#86198f', skin: '#f0be9f', hair: '#3f2a21', style: 'curly', acc: 'round', smile: 'grin' },
-  { bg: '#ecfccb', shirt: '#3f6212', skin: '#ce8f6c', hair: '#1c1917', style: 'cap', acc: 'headphones', smile: 'smile' },
-  { bg: '#ffedd5', shirt: '#c2410c', skin: '#f6ceb4', hair: '#4a2c1d', style: 'parted', acc: 'round', smile: 'grin' },
-  { bg: '#f3e8ff', shirt: '#6b21a8', skin: '#e3a886', hair: '#111827', style: 'long', acc: 'headphones', smile: 'wink' },
-  { bg: '#d1fae5', shirt: '#047857', skin: '#f8d7c0', hair: '#713f12', style: 'bun', acc: 'rect', smile: 'smile' },
-  { bg: '#e2e8f0', shirt: '#1e293b', skin: '#d89a77', hair: '#0f172a', style: 'beanie', acc: 'rect', smile: 'smile' },
-  { bg: '#ffe8cc', shirt: '#d9480f', skin: '#f3c3a4', hair: '#2f1e18', style: 'short', acc: 'headphones', smile: 'grin' },
-  { bg: '#dbeafe', shirt: '#1d4ed8', skin: '#eab594', hair: '#312e81', style: 'bob', acc: 'none', smile: 'wink' },
+  {
+    bg: '#dff3f1',
+    shirt: '#12565c',
+    skin: '#f6cbb0',
+    hair: '#2c221e',
+    style: 'short',
+    acc: 'none',
+    smile: 'smile',
+  },
+  {
+    bg: '#fde8d7',
+    shirt: '#c85a32',
+    skin: '#eab696',
+    hair: '#1f1b24',
+    style: 'bob',
+    acc: 'rect',
+    smile: 'grin',
+  },
+  {
+    bg: '#e3ecfa',
+    shirt: '#2b548f',
+    skin: '#f8d5bd',
+    hair: '#4a3222',
+    style: 'curly',
+    acc: 'none',
+    smile: 'wink',
+  },
+  {
+    bg: '#efe6fb',
+    shirt: '#6a449b',
+    skin: '#d99b78',
+    hair: '#1d1a1f',
+    style: 'bun',
+    acc: 'round',
+    smile: 'smile',
+  },
+  {
+    bg: '#e4f5e4',
+    shirt: '#266d4a',
+    skin: '#f2c1a0',
+    hair: '#6b3e26',
+    style: 'cap',
+    acc: 'none',
+    smile: 'grin',
+  },
+  {
+    bg: '#fff0d6',
+    shirt: '#b66e14',
+    skin: '#e0a583',
+    hair: '#241c18',
+    style: 'parted',
+    acc: 'rect',
+    smile: 'smile',
+  },
+  {
+    bg: '#fce4ec',
+    shirt: '#a8365c',
+    skin: '#f7d0b6',
+    hair: '#3b241d',
+    style: 'long',
+    acc: 'none',
+    smile: 'wink',
+  },
+  {
+    bg: '#e0f2fe',
+    shirt: '#0e648c',
+    skin: '#c98a67',
+    hair: '#171717',
+    style: 'beanie',
+    acc: 'round',
+    smile: 'grin',
+  },
+  {
+    bg: '#ede9fe',
+    shirt: '#4f46a5',
+    skin: '#f1bfa0',
+    hair: '#7c3f23',
+    style: 'curly',
+    acc: 'headphones',
+    smile: 'smile',
+  },
+  {
+    bg: '#dcfce7',
+    shirt: '#176b49',
+    skin: '#e8b08e',
+    hair: '#2a201b',
+    style: 'bun',
+    acc: 'none',
+    smile: 'grin',
+  },
+  {
+    bg: '#fef3c7',
+    shirt: '#9a5b13',
+    skin: '#f5ccb2',
+    hair: '#1f2937',
+    style: 'cap',
+    acc: 'rect',
+    smile: 'smile',
+  },
+  {
+    bg: '#f1f5f9',
+    shirt: '#334e68',
+    skin: '#dfa27f',
+    hair: '#40271d',
+    style: 'parted',
+    acc: 'none',
+    smile: 'wink',
+  },
+  {
+    bg: '#ffe4e6',
+    shirt: '#be123c',
+    skin: '#f4c6aa',
+    hair: '#2b1f1a',
+    style: 'bob',
+    acc: 'headphones',
+    smile: 'smile',
+  },
+  {
+    bg: '#ccfbf1',
+    shirt: '#0f766e',
+    skin: '#d59570',
+    hair: '#18181b',
+    style: 'short',
+    acc: 'round',
+    smile: 'grin',
+  },
+  {
+    bg: '#e0e7ff',
+    shirt: '#3730a3',
+    skin: '#f7d4bc',
+    hair: '#5c3317',
+    style: 'long',
+    acc: 'rect',
+    smile: 'smile',
+  },
+  {
+    bg: '#fef9c3',
+    shirt: '#a16207',
+    skin: '#e9b290',
+    hair: '#27272a',
+    style: 'beanie',
+    acc: 'none',
+    smile: 'wink',
+  },
+  {
+    bg: '#fae8ff',
+    shirt: '#86198f',
+    skin: '#f0be9f',
+    hair: '#3f2a21',
+    style: 'curly',
+    acc: 'round',
+    smile: 'grin',
+  },
+  {
+    bg: '#ecfccb',
+    shirt: '#3f6212',
+    skin: '#ce8f6c',
+    hair: '#1c1917',
+    style: 'cap',
+    acc: 'headphones',
+    smile: 'smile',
+  },
+  {
+    bg: '#ffedd5',
+    shirt: '#c2410c',
+    skin: '#f6ceb4',
+    hair: '#4a2c1d',
+    style: 'parted',
+    acc: 'round',
+    smile: 'grin',
+  },
+  {
+    bg: '#f3e8ff',
+    shirt: '#6b21a8',
+    skin: '#e3a886',
+    hair: '#111827',
+    style: 'long',
+    acc: 'headphones',
+    smile: 'wink',
+  },
+  {
+    bg: '#d1fae5',
+    shirt: '#047857',
+    skin: '#f8d7c0',
+    hair: '#713f12',
+    style: 'bun',
+    acc: 'rect',
+    smile: 'smile',
+  },
+  {
+    bg: '#e2e8f0',
+    shirt: '#1e293b',
+    skin: '#d89a77',
+    hair: '#0f172a',
+    style: 'beanie',
+    acc: 'rect',
+    smile: 'smile',
+  },
+  {
+    bg: '#ffe8cc',
+    shirt: '#d9480f',
+    skin: '#f3c3a4',
+    hair: '#2f1e18',
+    style: 'short',
+    acc: 'headphones',
+    smile: 'grin',
+  },
+  {
+    bg: '#dbeafe',
+    shirt: '#1d4ed8',
+    skin: '#eab594',
+    hair: '#312e81',
+    style: 'bob',
+    acc: 'none',
+    smile: 'wink',
+  },
 ];
 function hashAvatarSeed(value) {
   let hash = 2166136261;
@@ -637,6 +858,7 @@ async function login() {
     openWorkspace();
   });
 }
+
 const accountForms = {
   login: ['Đăng nhập', 'Chào mừng bạn trở lại UTH Campus.'],
   register: ['Đăng ký', 'Tạo tài khoản bạn đọc bằng địa chỉ email của bạn.'],
@@ -651,16 +873,21 @@ function accountForm(action, email = '', session = '') {
   const hasPassword = ['login', 'register', 'reset', 'new-password'].includes(action);
   const hasCode = action === 'confirm' || action === 'reset';
   const newPassword = action !== 'login';
-  const navigation = action === 'login'
-    ? '<button type="button" class="button outline" data-account-action="register">Đăng ký</button><button type="button" class="button outline" data-account-action="forgot">Quên mật khẩu?</button>'
-    : '<button type="button" class="button outline" data-account-action="login">Về đăng nhập</button>';
+  const navigation =
+    action === 'login'
+      ? '<button type="button" class="button outline" data-account-action="register">Đăng ký</button><button type="button" class="button outline" data-account-action="forgot">Quên mật khẩu?</button>'
+      : '<button type="button" class="button outline" data-account-action="login">Về đăng nhập</button>';
   modal(`<span class="eyebrow">UTH CAMPUS</span><h2>${title}</h2><p>${description}</p>
     <form><label for="account-email">Email</label>
     <input id="account-email" type="email" name="email" autocomplete="username" maxlength="254" value="${esc(email)}" required>
     ${hasCode ? '<label for="account-code">Mã xác minh</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>' : ''}
-    ${hasPassword ? `<label for="account-password">${newPassword ? 'Mật khẩu mới' : 'Mật khẩu'}</label>
+    ${
+      hasPassword
+        ? `<label for="account-password">${newPassword ? 'Mật khẩu mới' : 'Mật khẩu'}</label>
     <div class="password-field"><input id="account-password" name="password" type="password" autocomplete="${newPassword ? 'new-password' : 'current-password'}" ${newPassword ? 'minlength="12" aria-describedby="account-password-hint"' : ''} maxlength="256" required><button type="button" id="account-show-password" class="password-toggle" aria-controls="account-password" aria-pressed="false">Hiện</button></div>
-    ${newPassword ? '<p id="account-password-hint" class="hint">Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>' : ''}` : ''}
+    ${newPassword ? '<p id="account-password-hint" class="hint">Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</p>' : ''}`
+        : ''
+    }
     ${errorBox()}<div class="form-actions"><button type="submit" class="button">${title}</button>
     ${action === 'confirm' ? '<button type="button" id="account-resend" class="button outline">Gửi lại mã</button>' : ''}
     </div><div class="form-actions">${navigation}</div></form>`);
@@ -669,28 +896,32 @@ function accountForm(action, email = '', session = '') {
   for (const button of $('#dialog').querySelectorAll('[data-account-action]'))
     button.onclick = () => accountForm(button.dataset.accountAction, $('#account-email').value);
   const toggle = $('#account-show-password');
-  if (toggle) toggle.onclick = () => {
-    const field = $('#account-password');
-    const show = field.type === 'password';
-    field.type = show ? 'text' : 'password';
-    toggle.textContent = show ? 'Ẩn' : 'Hiện';
-    toggle.setAttribute('aria-pressed', String(show));
-  };
+  if (toggle)
+    toggle.onclick = () => {
+      const field = $('#account-password');
+      const show = field.type === 'password';
+      field.type = show ? 'text' : 'password';
+      toggle.textContent = show ? 'Ẩn' : 'Hiện';
+      toggle.setAttribute('aria-pressed', String(show));
+    };
   const resend = $('#account-resend');
-  if (resend) resend.onclick = () => busyButton(resend, 'Đang gửi…', async () => {
-    try {
-      await submit('resend', { email: $('#account-email').value });
-      toast('Đã yêu cầu gửi lại mã xác minh.');
-    } catch (error) {
-      toast(error.message);
-    }
-  });
+  if (resend)
+    resend.onclick = () =>
+      busyButton(resend, 'Đang gửi…', async () => {
+        try {
+          await submit('resend', { email: $('#account-email').value });
+          toast('Đã yêu cầu gửi lại mã xác minh.');
+        } catch (error) {
+          toast(error.message);
+        }
+      });
   bindForm(async (data) => {
     let result;
     try {
       result = await submit(action, { ...data, session });
     } catch (error) {
-      if (action !== 'login' || error.message !== 'Bạn cần xác minh email trước khi đăng nhập.') throw error;
+      if (action !== 'login' || error.message !== 'Bạn cần xác minh email trước khi đăng nhập.')
+        throw error;
       return accountForm('confirm', data.email);
     }
     if (result.session) return accountForm('new-password', data.email, result.session);
@@ -698,7 +929,9 @@ function accountForm(action, email = '', session = '') {
     if (action === 'forgot') return accountForm('reset', data.email);
     if (action === 'confirm' || action === 'reset') {
       accountForm('login', data.email);
-      toast(action === 'confirm' ? 'Đã xác minh email. Bạn có thể đăng nhập.' : 'Đã đặt lại mật khẩu.');
+      toast(
+        action === 'confirm' ? 'Đã xác minh email. Bạn có thể đăng nhập.' : 'Đã đặt lại mật khẩu.',
+      );
       return;
     }
     if (!result.accessToken) throw new Error('Không thể hoàn thành đăng nhập.');

@@ -34,7 +34,7 @@ Tương tác bổ sung: gạch chân menu, hover/nhấn nút, focus ô nhập, m
 - Dialog chỉ đóng sau khi kiểm tra bản nháp chưa lưu và trạng thái đang gửi. Chuyển cảnh kết thúc rồi mới phục hồi focus; mở dialog mới hủy tác vụ đóng cũ.
 - Details xử lý đảo chiều liên tiếp và khôi phục chiều cao tự nhiên khi kết thúc. Chuyển chế độ giảm chuyển động giữa lúc mở/đóng vẫn hoàn tất đúng trạng thái.
 - `prefers-reduced-motion` tắt CSS animation/transition, hủy Web Animations đang chạy và dùng cuộn tức thì.
-- Vercel giữ chế độ đọc công khai; hiệu ứng không mở lại chức năng biên tập hay thay đổi xác thực.
+- Bản công khai hiện chạy trên AWS. Mở trang đăng nhập từ nút Đăng nhập để kiểm tra giao diện Cognito.
 
 ## Kiểm tra
 
@@ -46,12 +46,12 @@ npm run test:ui:audit
 npm run test:workflow
 ```
 
-`test:ui:motion` ghi nhận các animation thực sự được phát trên trình duyệt, kiểm tra 16 nhóm khi có quyền biên tập local, hoặc 12 nhóm public trên Vercel. Có kiểm tra dynamic DOM, không phát lại khi refresh, form đang nhập, mở lại dialog khi đang đóng, thao tác details liên tiếp và reduced motion giữa hiệu ứng. Ảnh cùng kết quả nằm trong `storage/reports/ui-motion/`.
+`test:ui:motion` ghi nhận các animation thực sự được phát trên trình duyệt, kiểm tra 16 nhóm khi có quyền biên tập local, hoặc 12 nhóm ở chế độ chỉ đọc công khai. Có kiểm tra dynamic DOM, không phát lại khi refresh, form đang nhập, mở lại dialog khi đang đóng, thao tác details liên tiếp và reduced motion giữa hiệu ứng. Ảnh cùng kết quả nằm trong `storage/reports/ui-motion/`.
 
 ```powershell
 # Bỏ credential local trước khi kiểm tra website công khai.
 Remove-Item Env:ADMIN_LOGIN_FILE -ErrorAction SilentlyContinue
-$env:TEST_BASE_URL='https://uth-campus-news.vercel.app'
+$env:TEST_BASE_URL='https://d21ssbp4q0qlu9.cloudfront.net'
 npm run test:ui:motion
 ```
 

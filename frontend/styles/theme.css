@@ -763,7 +763,9 @@ dialog .account-profile h2 {
 .account-profile-security h3 {
   margin: 0 0 10px;
   color: var(--ink);
-  font: 700 15px/1.4 system-ui, sans-serif;
+  font:
+    700 15px/1.4 system-ui,
+    sans-serif;
 }
 .account-profile-actions {
   display: flex;
@@ -867,6 +869,21 @@ input[type='radio'] {
 .dialog-close:hover {
   background: #edf5f5;
   color: var(--primary-deep);
+}
+#draft-close-confirmation {
+  position: sticky;
+  top: 54px;
+  z-index: 2;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+#draft-close-confirmation .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 dialog label {
   font-size: 13px;
@@ -1132,11 +1149,24 @@ footer {
     height: 14px;
   }
   .nav-shell #category-nav,
+  .nav-shell #category-nav.is-scrollable {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 8px;
+    padding-right: 0;
+  }
   .nav-shell #categories {
-    gap: 23px;
+    display: contents;
+  }
+  .nav-shell #workspace {
+    grid-column: 1 / -1;
+  }
+  .nav-shell .nav-next {
+    display: none;
   }
   .nav-wrap .nav-link {
     font-size: 12px;
+    white-space: normal;
   }
   .search-bar {
     padding: 10px 0 0;

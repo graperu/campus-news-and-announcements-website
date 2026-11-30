@@ -1,0 +1,26 @@
+{
+  "categories": {
+    "form": {
+      "displayGraphics": false,
+      "location": { "horizontal": "CENTER", "vertical": "CENTER" }
+    }
+  },
+  "components": {
+    "form": {
+      "borderRadius": 20,
+      "logo": { "enabled": true, "location": "CENTER", "position": "TOP", "formInclusion": "IN" },
+      "lightMode": { "backgroundColor": "ffffffff", "borderColor": "c7dcddff" }
+    },
+    "pageBackground": {
+      "image": { "enabled": false },
+      "lightMode": { "color": "eef7f6ff" }
+    },
+    "primaryButton": {
+      "lightMode": {
+        "defaults": { "backgroundColor": "176c73ff", "textColor": "ffffffff" },
+        "hover": { "backgroundColor": "12565cff", "textColor": "ffffffff" },
+        "active": { "backgroundColor": "10474cff", "textColor": "ffffffff" }
+      }
+    }
+  }
+}

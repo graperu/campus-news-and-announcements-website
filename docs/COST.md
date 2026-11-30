@@ -1,6 +1,6 @@
 # Dự toán chi phí AWS
 
-Region **Singapore (`ap-southeast-1`)**. Bảng giá được truy xuất trực tiếp từ AWS Price List API trong lần xây dựng dự án ngày **16/11/2026**; SKU, đơn giá và thời điểm truy xuất lưu trong `evidence/cost-estimate.json`. Đây là dự toán, chưa có tài nguyên triển khai hoặc hóa đơn thực tế.
+Số liệu bên dưới là dự toán cho Singapore (`ap-southeast-1`) ngày **16/11/2026**. SKU và đơn giá tại thời điểm đó nằm trong `evidence/cost-estimate.json`. Môi trường hiện chạy ở Ohio (`us-east-2`). Cần tính lại với giá và cấu hình Ohio trước khi đưa vào báo cáo chi phí.
 
 ## Workload giả định để tính ngân sách
 

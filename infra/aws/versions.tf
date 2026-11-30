@@ -38,6 +38,21 @@ variable "desired_count" {
 variable "github_repository" {
   default = "graperu/campus-news-and-announcements-website"
 }
+variable "cognito_logo_path" {
+  type        = string
+  default     = null
+  description = "Override the UTH logo path when Terraform runs outside the repository layout."
+}
+variable "rds_backup_retention_days" {
+  type        = number
+  default     = 7
+  description = "Number of days to retain RDS automated backups."
+}
+variable "github_oidc_subject_prefix" {
+  type        = string
+  default     = ""
+  description = "GitHub repository OIDC subject prefix when immutable subjects are enabled."
+}
 variable "github_oidc_provider_arn" {
   type        = string
   default     = ""

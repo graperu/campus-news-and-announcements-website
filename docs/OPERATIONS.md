@@ -2,7 +2,7 @@
 
 ## Trạng thái bằng chứng
 
-Kiểm thử local không thay thế bằng chứng AWS. Các kết quả cache hit, cảnh báo, HTTPS cloud, private S3/RDS, rollback deployment và cloud freshness phải được thu thập sau khi có tài khoản AWS và URL thật.
+Thu thập kết quả cache hit, cảnh báo, rollback và freshness trên môi trường đang chạy. [Hướng dẫn triển khai AWS](AWS_DEPLOYMENT.md)
 
 ## Chạy các kiểm tra local
 
@@ -24,7 +24,7 @@ npm run test:browser
 Sau khi triển khai, chọn một slug thật từ public API:
 
 ```powershell
-$env:ARTICLE_URL = 'https://YOUR_DISTRIBUTION.cloudfront.net/api/public/articles/YOUR_SLUG'
+$env:ARTICLE_URL = 'https://d21ssbp4q0qlu9.cloudfront.net/api/public/articles/YOUR_SLUG'
 $env:REQUESTS = '200'
 npm run test:cache
 ```

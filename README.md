@@ -4,7 +4,7 @@ Website tin tức và biên tập nội dung cho cộng đồng **Trường Đ�
 
 Frontend và backend chạy cùng origin, có phân quyền Reader / Author / Editor, quản lý phiên bản, duyệt/xuất bản bài và lưu lịch sử. Không tạo bài viết hoặc tài khoản demo tự động. Dữ liệu ban đầu là **30 bài có tóm tắt riêng dựa trên nguồn chính thức** từ Công đoàn UTH, kèm ngày đăng, ảnh, liên kết bài gốc và **20 tài liệu PDF gốc**.
 
-> **Online:** [uth-campus-news.vercel.app](https://uth-campus-news.vercel.app) — bản đọc tin công khai trên Vercel, dùng PostgreSQL Neon Free và 30 tin UTH thật. Theo lựa chọn chủ dự án, đăng nhập biên tập và upload giữ Cognito/S3, chờ thiết lập AWS; các thao tác ghi trên Vercel hiện bị khóa. Bản local vẫn có đủ luồng biên tập. Terraform đã validate; nghiệm thu AWS vẫn chưa hoàn tất. Xem [triển khai Vercel](docs/VERCEL_DEPLOYMENT.md) và [ma trận nghiệm thu](docs/ACCEPTANCE.md).
+**Bản đang chạy:** [UTH Campus trên AWS](https://d21ssbp4q0qlu9.cloudfront.net). CloudFront phục vụ website và API, ECS Fargate chạy ứng dụng, còn Amazon RDS PostgreSQL lưu 30 tin UTH. Người đọc đăng ký qua **Đăng nhập → Đăng ký** và xác minh email. Các biểu mẫu tài khoản dùng tiếng Việt, với Cognito xử lý xác thực. Luồng biên tập bằng tài khoản thật vẫn chờ nghiệm thu. Xem [triển khai AWS](docs/AWS_DEPLOYMENT.md) và [ma trận nghiệm thu](docs/ACCEPTANCE.md).
 
 ## Chạy local
 
@@ -148,7 +148,6 @@ Các lệnh trên chỉ kiểm tra cấu hình; không tạo tài nguyên. Khôn
 | [API](docs/API.md)                             | Endpoint và quyền truy cập                              |
 | [Kiến trúc](docs/ARCHITECTURE.md)              | Network/trust boundaries, scaling và cache              |
 | [Triển khai AWS](docs/AWS_DEPLOYMENT.md)       | Bootstrap, Cognito và CI/CD                             |
-| [Triển khai Vercel](docs/VERCEL_DEPLOYMENT.md) | Bản public, Neon Free, trạng thái Cognito/S3            |
 | [Vận hành](docs/OPERATIONS.md)                 | Workload, p95, freshness, alert, failure và cleanup     |
 | [Chi phí](docs/COST.md)                        | Giá AWS truy xuất thật và giả định ngân sách            |
 | [Nghiệm thu](docs/ACCEPTANCE.md)               | Đối chiếu mọi yêu cầu bắt buộc và trạng thái bằng chứng |

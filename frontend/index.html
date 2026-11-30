@@ -104,7 +104,16 @@
       </div>
     </footer>
     <dialog id="dialog">
-      <button class="dialog-close" aria-label="Đóng">×</button>
+      <button class="dialog-close" type="button" aria-label="Đóng">×</button>
+      <div id="draft-close-confirmation" hidden role="group" aria-labelledby="draft-close-message">
+        <p id="draft-close-message">
+          Bài có thay đổi chưa lưu lên máy chủ. Bản lưu tạm được giữ trong tab này.
+        </p>
+        <div class="actions">
+          <button type="button" class="button" id="draft-keep-editing">Tiếp tục sửa</button>
+          <button type="button" class="button" id="draft-confirm-close">Đóng bản nháp</button>
+        </div>
+      </div>
       <div id="dialog-body"></div>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>

@@ -4,7 +4,12 @@ resource "aws_cognito_user_pool" "users" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
   admin_create_user_config {
-    allow_admin_create_user_only = true
+    allow_admin_create_user_only = false
+  }
+  verification_message_template {
+    default_email_option = "CONFIRM_WITH_CODE"
+    email_subject        = "Mã xác minh UTH Campus"
+    email_message        = trimspace(file("${path.module}/cognito-verification-email.html"))
   }
   password_policy {
     minimum_length    = 12
@@ -21,8 +26,10 @@ resource "aws_cognito_user_group" "roles" {
   user_pool_id = aws_cognito_user_pool.users.id
 }
 resource "aws_cognito_user_pool_domain" "users" {
-  domain       = local.prefix
-  user_pool_id = aws_cognito_user_pool.users.id
+  domain                = local.prefix
+  user_pool_id          = aws_cognito_user_pool.users.id
+  managed_login_version = 2
+  depends_on            = [aws_cognito_managed_login_branding.web]
 }
 resource "aws_cognito_user_pool_client" "web" {
 
@@ -36,7 +43,21 @@ resource "aws_cognito_user_pool_client" "web" {
   callback_urls                        = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
   logout_urls                          = ["https://${aws_cloudfront_distribution.app.domain_name}/"]
   prevent_user_existence_errors        = "ENABLED"
+  explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_USER_PASSWORD_AUTH", "ALLOW_USER_SRP_AUTH", "ALLOW_CUSTOM_AUTH"]
 
+}
+
+resource "aws_cognito_managed_login_branding" "web" {
+  user_pool_id = aws_cognito_user_pool.users.id
+  client_id    = aws_cognito_user_pool_client.web.id
+  settings     = file("${path.module}/cognito-managed-login.json")
+
+  asset {
+    category   = "FORM_LOGO"
+    color_mode = "LIGHT"
+    extension  = "PNG"
+    bytes      = filebase64(coalesce(var.cognito_logo_path, "${path.module}/../../frontend/assets/uth-logo.png"))
+  }
 }
 resource "aws_iam_role" "execution" {
   name               = "${local.prefix}-execution"
@@ -81,6 +102,18 @@ resource "aws_ecs_task_definition" "app" {
   container_definitions = jsonencode([{
     name         = "app", image = "${aws_ecr_repository.app.repository_url}:${var.image_tag}", essential = true,
     portMappings = [{ containerPort = 3000, protocol = "tcp" }],
+    healthCheck = {
+      command = [
+        "CMD",
+        "node",
+        "-e",
+        "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      ]
+      interval    = 30
+      timeout     = 5
+      retries     = 3
+      startPeriod = 60
+    },
     environment = [
       { name = "NODE_ENV", value = "production" }, { name = "HOST", value = "0.0.0.0" }, { name = "PORT", value = "3000" },
       { name = "DB_SSL", value = "true" },
@@ -126,8 +159,21 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 resource "aws_iam_role" "deploy" {
-  name               = "${local.prefix}-github-deploy"
-  assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Principal = { Federated = var.github_oidc_provider_arn != "" ? var.github_oidc_provider_arn : aws_iam_openid_connect_provider.github[0].arn }, Action = "sts:AssumeRoleWithWebIdentity", Condition = { StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com", "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/main" } } }] })
+  name = "${local.prefix}-github-deploy"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = var.github_oidc_provider_arn != "" ? var.github_oidc_provider_arn : aws_iam_openid_connect_provider.github[0].arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "${coalesce(var.github_oidc_subject_prefix, "repo:${var.github_repository}")}:ref:refs/heads/main"
+        }
+      }
+    }]
+  })
 }
 resource "aws_iam_role_policy" "image_publish" {
   role = aws_iam_role.deploy.id

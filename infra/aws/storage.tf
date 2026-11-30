@@ -59,7 +59,7 @@ resource "aws_db_instance" "database" {
   vpc_security_group_ids     = [aws_security_group.database.id]
   parameter_group_name       = aws_db_parameter_group.database.name
   publicly_accessible        = false
-  backup_retention_period    = 7
+  backup_retention_period    = var.rds_backup_retention_days
   deletion_protection        = true
   skip_final_snapshot        = false
   final_snapshot_identifier  = "${local.prefix}-final"

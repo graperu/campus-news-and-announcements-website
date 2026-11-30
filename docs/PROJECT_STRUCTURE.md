@@ -12,7 +12,6 @@ Chạy mọi lệnh `npm` từ thư mục gốc của dự án.
 | Logo và ảnh nguồn                                  | `frontend/assets/`         |
 | HTTP API, phân quyền                               | `backend/server.mjs`       |
 | Xác thực tài khoản Cognito                         | `backend/cognito-auth.mjs` |
-| Adapter của bản Vercel cũ                          | `api/index.mjs`            |
 | Kết nối SQLite/PostgreSQL                          | `backend/db.mjs`           |
 | Schema, migrations và snapshot nguồn thật          | `database/`                |
 | Tạo tài khoản local                                | `scripts/users/`           |
@@ -33,7 +32,6 @@ Chạy mọi lệnh `npm` từ thư mục gốc của dự án.
 - `package.json`, `package-lock.json`: lệnh chạy và phiên bản thư viện; npm cần chúng ở gốc.
 - `.gitignore`, `.gitattributes`: quy tắc Git.
 - `.editorconfig`: thiết lập định dạng được editor tự nhận cho toàn dự án.
-- `vercel.json`, `.vercelignore`: cấu hình của bản Vercel cũ. Môi trường hiện tại triển khai bằng Terraform và ECS trên AWS.
 
 `node_modules/` do npm quản lý và tự tạo khi chạy `npm ci`; không sắp xếp thủ công bên trong.
 

@@ -1,6 +1,6 @@
 # Database
 
-Thiết kế AWS dùng **PostgreSQL trên RDS**; bản Vercel hiện dùng PostgreSQL Neon riêng. Local dùng SQLite để chạy trực tiếp bằng Node.js 24. Dữ liệu nằm trong `storage/data/`, không đưa vào Git. Schema chung nằm trong `migrations/`; adapter kết nối nằm trong `backend/db.mjs`.
+Môi trường AWS dùng **PostgreSQL trên RDS**. Khi chạy local bằng Node.js 24, ứng dụng dùng SQLite và lưu dữ liệu trong `storage/data/`. Schema chung nằm trong `migrations/`. Mã kết nối nằm trong `backend/db.mjs`.
 
 ## Sơ đồ quan hệ
 

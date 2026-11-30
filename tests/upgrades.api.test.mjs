@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -776,7 +776,7 @@ test('Upgrades API Suite — Tiers 1–4 (F1–F8 + API F9)', async (t) => {
     );
 
     await t.test(
-      'T2-F4-03 & T2-F4-04 & T2-F4-05: X-Request-ID parity, EISDIR/traversal 404, vercel.json parity',
+      'T2-F4-03 & T2-F4-04 & T2-F4-05: request IDs, static path protection and security headers',
       async () => {
         for (const path of [
           '/assets/',
@@ -790,16 +790,12 @@ test('Upgrades API Suite — Tiers 1–4 (F1–F8 + API F9)', async (t) => {
           assert.ok(res.headers.get('x-request-id'));
         }
 
-        const vercel = JSON.parse(
-          await readFile(new URL('../vercel.json', import.meta.url), 'utf8'),
-        );
-        const headerMap = Object.fromEntries(
-          vercel.headers[0].headers.map((h) => [h.key.toLowerCase(), h.value]),
-        );
-        assert.equal(headerMap['x-frame-options'], 'DENY');
-        assert.equal(headerMap['x-content-type-options'], 'nosniff');
-        assert.equal(headerMap['referrer-policy'], 'strict-origin-when-cross-origin');
-        assert.ok(headerMap['content-security-policy']);
+        const page = await request('/');
+        assert.equal(page.status, 200);
+        assert.equal(page.headers.get('x-frame-options'), 'DENY');
+        assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+        assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+        assert.ok(page.headers.get('content-security-policy'));
       },
     );
 

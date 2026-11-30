@@ -72,7 +72,6 @@ Draft → Submitted → Approved → Published (bản Published cũ → Supersed
 │   ├── styles/            # Bố cục, thành phần và giao diện UTH
 │   └── assets/            # Logo và ảnh nguồn thật
 ├── backend/               # HTTP API, DB adapter và password hashing
-├── api/                   # Adapter nhỏ cho Vercel Functions
 ├── database/
 │   ├── migrations/        # Schema, khóa ngoại và index
 │   └── sources/           # Tóm tắt tin thật và thông tin đối chiếu nguồn
@@ -117,8 +116,6 @@ npm run test:ui:upgrade
 npm run test:ui:audit
 npm run test:ui:motion
 npm run test:news
-# Chạy trên server PUBLIC_READ_ONLY (TEST_BASE_URL trỏ tới cổng public-only):
-npm run test:deployment
 ```
 
 - API tests kiểm tra quyền, draft privacy, approval, retry publication, revision isolation và failure/recovery.

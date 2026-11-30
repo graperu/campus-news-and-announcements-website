@@ -623,8 +623,38 @@ function accountForm(action, email = '', session = '') {
 }
 $('#account').onclick = () => {
   if (!state.user) return login().catch((e) => toast(e.message));
+  const { name, role } = state.user;
+  const email = state.user.email || (/^[^\s@]+@[^\s@]+$/.test(name) ? name : '');
+  const displayName = name === email ? '' : name;
+  const initials = (displayName || email.split('@')[0] || 'UTH')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toLocaleUpperCase('vi');
+  const roleLabel = { reader: 'Bạn đọc', author: 'Tác giả', editor: 'Biên tập viên' }[role];
   modal(
-    `<h2>${esc(state.user.name)}</h2><p>Vai trò: ${esc({ reader: 'Bạn đọc', author: 'Tác giả', editor: 'Biên tập viên' }[state.user.role])}</p><div class="form-actions"><button id="change-password" class="button">Đổi mật khẩu</button><button id="logout" class="button outline">Đăng xuất</button></div>`,
+    `<section class="account-profile">
+      <header class="account-profile-header">
+        <span class="account-profile-avatar" aria-hidden="true">${esc(initials)}</span>
+        <div class="account-profile-identity">
+          <h2>Hồ sơ cá nhân</h2>
+          <span class="account-profile-role">${esc(roleLabel)}</span>
+        </div>
+      </header>
+      <dl class="account-profile-details">
+        ${displayName ? `<div><dt>Tên hiển thị</dt><dd>${esc(displayName)}</dd></div>` : ''}
+        ${email ? `<div><dt>Email đăng nhập</dt><dd>${esc(email)}</dd></div>` : ''}
+      </dl>
+      <section class="account-profile-security" aria-labelledby="account-security-title">
+        <h3 id="account-security-title">Bảo mật tài khoản</h3>
+        <div class="account-profile-actions">
+          <button id="change-password" type="button" class="button">Đổi mật khẩu</button>
+          <button id="logout" type="button" class="button outline">Đăng xuất</button>
+        </div>
+      </section>
+    </section>`,
   );
   $('#change-password').onclick = changePassword;
   $('#logout').onclick = async () => {

@@ -315,9 +315,9 @@ $('#dialog').addEventListener('cancel', (e) => {
 function errorBox() {
   return '<p id="form-error" class="error" role="alert"></p>';
 }
-function picture(a, cls = 'card-image') {
+function picture(a, priority = false) {
   return a.image
-    ? `<img class="${cls}" src="${esc(a.image)}" alt="" loading="eager" decoding="async">`
+    ? `<img class="card-image" src="${esc(a.image)}" alt="" loading="${priority ? 'eager' : 'lazy'}" ${priority ? 'fetchpriority="high"' : ''} decoding="async">`
     : '<div class="text-visual" aria-hidden="true">UTH</div>';
 }
 function tag(a) {
@@ -781,7 +781,7 @@ async function home() {
       b = articles[1];
     if (a) featuredIds.push(a.id);
     if (b) featuredIds.push(b.id);
-    html += `<section class="featured-grid" aria-label="Tin nổi bật"><article class="feature"><a data-route class="feature-media" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">${picture(a)}</a><div class="feature-content"><div class="feature-tags"><span class="feature-badge">Nổi bật</span>${tag(a)}</div><a data-route href="${href(a)}"><h2>${esc(a.title)}</h2></a>${a.summary ? `<p class="feature-summary">${esc(a.summary)}</p>` : ''}<div class="meta"><span>${esc(a.author_name)} · ${date(a.published_at)}</span><a data-route class="arrow-circle" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">↗</a></div></div></article>${b ? `<article class="side-feature"><a data-route class="side-media" href="${href(b)}" aria-label="Đọc ${esc(b.title)}">${picture(b)}</a><div class="side-content"><div>${tag(b)}</div><a data-route href="${href(b)}"><h2>${esc(b.title)}</h2></a>${b.source_url ? '' : `<p>${esc(b.summary)}</p>`}${meta(b)}</div></article>` : ''}</section>`;
+    html += `<section class="featured-grid" aria-label="Tin nổi bật"><article class="feature"><a data-route class="feature-media" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">${picture(a, true)}</a><div class="feature-content"><div class="feature-tags"><span class="feature-badge">Nổi bật</span>${tag(a)}</div><a data-route href="${href(a)}"><h2>${esc(a.title)}</h2></a>${a.summary ? `<p class="feature-summary">${esc(a.summary)}</p>` : ''}<div class="meta"><span>${esc(a.author_name)} · ${date(a.published_at)}</span><a data-route class="arrow-circle" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">↗</a></div></div></article>${b ? `<article class="side-feature"><a data-route class="side-media" href="${href(b)}" aria-label="Đọc ${esc(b.title)}">${picture(b)}</a><div class="side-content"><div>${tag(b)}</div><a data-route href="${href(b)}"><h2>${esc(b.title)}</h2></a>${b.source_url ? '' : `<p>${esc(b.summary)}</p>`}${meta(b)}</div></article>` : ''}</section>`;
   }
   const feed = !filtered ? articles.slice(2) : articles;
   state.page = Math.max(1, Math.min(state.page, Math.ceil(feed.length / 8) || 1));
@@ -1725,11 +1725,19 @@ window.addEventListener('popstate', async () => {
 });
 
 run(async () => {
-  state.config = await api('/api/config');
-  await finishOAuth();
-  const [categories, auth] = await Promise.all([api('/api/categories'), api('/api/auth/me')]);
+  const params = new URLSearchParams(location.search);
+  const config = api('/api/config');
+  const auth = params.has('code') || params.has('error')
+    ? config.then(async (value) => {
+        state.config = value;
+        await finishOAuth();
+        return api('/api/auth/me');
+      })
+    : api('/api/auth/me');
+  const [configuration, categories, session] = await Promise.all([config, api('/api/categories'), auth]);
+  state.config = configuration;
   state.categories = categories;
-  state.user = auth.user;
+  state.user = session.user;
   await route();
 });
 

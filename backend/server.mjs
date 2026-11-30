@@ -1111,6 +1111,11 @@ export function createRequestHandler(deps = {}) {
       )
         fail(403, 'Đường dẫn không hợp lệ');
       const bytes = await readFile(file);
+      if (/^\/(assets|js|styles)\//.test(path)) {
+        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600');
+      } else if (url.pathname === '/') {
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, must-revalidate');
+      }
       res.setHeader(
         'Content-Type',
         {

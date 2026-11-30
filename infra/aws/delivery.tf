@@ -92,6 +92,25 @@ resource "aws_cloudfront_cache_policy" "public" {
 data "aws_cloudfront_cache_policy" "disabled" {
   name = "Managed-CachingDisabled"
 }
+resource "aws_cloudfront_cache_policy" "origin_headers" {
+  name        = "${local.prefix}-public-origin-ttl"
+  min_ttl     = 0
+  default_ttl = 0
+  max_ttl     = 600
+  parameters_in_cache_key_and_forwarded_to_origin {
+    enable_accept_encoding_gzip   = true
+    enable_accept_encoding_brotli = true
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "none"
+    }
+    query_strings_config {
+      query_string_behavior = "none"
+    }
+  }
+}
 data "aws_cloudfront_origin_request_policy" "viewer" {
   name = "Managed-AllViewerExceptHostHeader"
 }
@@ -133,6 +152,22 @@ resource "aws_cloudfront_distribution" "app" {
     cache_policy_id        = aws_cloudfront_cache_policy.public.id
     compress               = true
 
+  }
+  custom_error_response {
+    error_code            = 404
+    error_caching_min_ttl = 0
+  }
+  dynamic "ordered_cache_behavior" {
+    for_each = ["/", "/assets/*", "/js/*", "/styles/*", "/api/categories"]
+    content {
+      path_pattern           = ordered_cache_behavior.value
+      target_origin_id       = "app"
+      viewer_protocol_policy = "redirect-to-https"
+      allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+      cached_methods         = ["GET", "HEAD"]
+      cache_policy_id        = aws_cloudfront_cache_policy.origin_headers.id
+      compress               = true
+    }
   }
   custom_error_response {
     error_code            = 503

@@ -1,11 +1,18 @@
 # Kiến trúc UTH Campus
 
-**Trạng thái:** kiến trúc triển khai dự kiến đã có Terraform và được kiểm tra cấu hình. Chưa có bằng chứng tài nguyên AWS đã được tạo. Khi triển khai, bổ sung ARN, domain, subnet/AZ thực tế và sơ đồ xuất từ môi trường đã chạy.
+**Môi trường đang chạy:** tài khoản AWS đuôi `6750`, khu vực Ohio (`us-east-2`). CloudFront phục vụ website qua HTTPS, chuyển các request cần xử lý tới ALB nội bộ và ECS Fargate. [Mở UTH Campus](https://d21ssbp4q0qlu9.cloudfront.net)
+
+| Thành phần  | Tài nguyên đang chạy                                                                    |
+| ----------- | --------------------------------------------------------------------------------------- |
+| CloudFront  | `E2UWHXVFRK4WKE`, domain `d21ssbp4q0qlu9.cloudfront.net`                                |
+| ECS Fargate | Cluster và service `uth-campus-d0175078`, task definition revision `5` tại lần kiểm tra |
+| PostgreSQL  | RDS `uth-campus-d0175078`, Single-AZ ở `us-east-2a`, mã hóa lưu trữ, truy cập riêng     |
+| S3          | `uth-campus-d0175078-uploads`, bật cả bốn tùy chọn Block Public Access                  |
+| Cognito     | User Pool `us-east-2_Xjvi9w7Xt`, nhóm `reader`, `author`, `editor`                      |
 
 ```mermaid
 flowchart TD
     R[Reader / Author / Editor] -->|HTTPS| CF[CloudFront]
-    R -->|OIDC code + PKCE| ID[Cognito User Pool]
     subgraph AWS[AWS account]
         CF -->|Private VPC origin + verification header| ALB[Internal Application Load Balancer]
         subgraph VPC[VPC · 2 Availability Zones]
@@ -13,6 +20,7 @@ flowchart TD
             ECS -->|TLS · port 5432 · app SG only| DB[(RDS PostgreSQL · private subnets)]
         end
         ECS -->|IAM task role| S3[S3 private uploads]
+        ECS -->|Xác thực tài khoản| ID[Cognito User Pool]
         SEC[Secrets Manager] -->|execution role injection| ECS
         ECS --> CW[CloudWatch Logs]
         CF --> MON[CloudWatch metrics / alarm]

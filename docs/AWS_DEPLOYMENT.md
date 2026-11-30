@@ -4,12 +4,12 @@
 
 Campus News chạy trên tài khoản AWS đuôi `6750` ở Ohio (`us-east-2`). [Mở website](https://d21ssbp4q0qlu9.cloudfront.net)
 
-| Thành phần | Kiểm tra ngày 30/11/2026 |
-| --- | --- |
-| CloudFront và ECS Fargate | Trang chủ và `/health` trả HTTP 200. Dịch vụ ECS `uth-campus-d0175078` đã ổn định. |
-| ECR và mã nguồn | ECS đang chạy image của commit `b64de57`, triển khai qua [GitHub Actions](https://github.com/graperu/campus-news-and-announcements-website/actions/runs/46372996175). |
-| RDS PostgreSQL | Đã đối chiếu 8 bảng sau khi nhập dữ liệu. API trả 30 tin. RDS ở mạng riêng và giữ bản sao lưu tự động 1 ngày. |
-| Cognito | Campus News hiển thị biểu mẫu tiếng Việt. Đã kiểm tra trang đăng nhập, đăng ký và thông báo sai thông tin trên Chrome ở chiều rộng 1280 px và 390 px. Chưa kiểm thử nhận mã trong hộp thư thật hoặc đăng nhập bằng tài khoản biên tập. |
+| Thành phần                | Kiểm tra ngày 30/11/2026                                                                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CloudFront và ECS Fargate | Trang chủ và `/health` trả HTTP 200. Dịch vụ ECS `uth-campus-d0175078` đã ổn định.                                                                                                                                                     |
+| ECR và mã nguồn           | ECS đang chạy image của commit `9c3af30`, triển khai qua [GitHub Actions](https://github.com/graperu/campus-news-and-announcements-website/actions/runs/46380736628).                                                                  |
+| RDS PostgreSQL            | Đã đối chiếu 8 bảng sau khi nhập dữ liệu. API trả 30 tin. RDS ở mạng riêng và giữ bản sao lưu tự động 1 ngày.                                                                                                                          |
+| Cognito                   | Campus News hiển thị biểu mẫu tiếng Việt. Đã kiểm tra trang đăng nhập, đăng ký và thông báo sai thông tin trên Chrome ở chiều rộng 1280 px và 390 px. Chưa kiểm thử nhận mã trong hộp thư thật hoặc đăng nhập bằng tài khoản biên tập. |
 
 Terraform state của tài khoản `6750` nằm cục bộ trong `storage/tmp/aws-6750/`. Dùng đúng state này và xác minh số tài khoản bằng STS trước khi thay đổi hạ tầng. State chứa thông tin nhạy cảm và phải được giữ ngoài Git.
 

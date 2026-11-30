@@ -140,17 +140,17 @@ Các lệnh trên chỉ kiểm tra cấu hình; không tạo tài nguyên. Khôn
 
 ## Tài liệu
 
-| Tài liệu                                       | Nội dung                                                |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| [Phân tích đề](docs/PROJECT_BRIEF.md)          | Yêu cầu, phạm vi và tỷ trọng chấm điểm                  |
-| [Bản đồ thư mục](docs/PROJECT_STRUCTURE.md)    | Tìm file, cấu hình local và vị trí dữ liệu đã chuyển    |
-| [Database](database/README.md)                 | Schema, ERD, transaction và nguồn dữ liệu               |
-| [API](docs/API.md)                             | Endpoint và quyền truy cập                              |
-| [Kiến trúc](docs/ARCHITECTURE.md)              | Network/trust boundaries, scaling và cache              |
-| [Triển khai AWS](docs/AWS_DEPLOYMENT.md)       | Bootstrap, Cognito và CI/CD                             |
-| [Vận hành](docs/OPERATIONS.md)                 | Workload, p95, freshness, alert, failure và cleanup     |
-| [Chi phí](docs/COST.md)                        | Giá AWS truy xuất thật và giả định ngân sách            |
-| [Nghiệm thu](docs/ACCEPTANCE.md)               | Đối chiếu mọi yêu cầu bắt buộc và trạng thái bằng chứng |
+| Tài liệu                                    | Nội dung                                                |
+| ------------------------------------------- | ------------------------------------------------------- |
+| [Phân tích đề](docs/PROJECT_BRIEF.md)       | Yêu cầu, phạm vi và tỷ trọng chấm điểm                  |
+| [Bản đồ thư mục](docs/PROJECT_STRUCTURE.md) | Tìm file, cấu hình local và vị trí dữ liệu đã chuyển    |
+| [Database](database/README.md)              | Schema, ERD, transaction và nguồn dữ liệu               |
+| [API](docs/API.md)                          | Endpoint và quyền truy cập                              |
+| [Kiến trúc](docs/ARCHITECTURE.md)           | Network/trust boundaries, scaling và cache              |
+| [Triển khai AWS](docs/AWS_DEPLOYMENT.md)    | Bootstrap, Cognito và CI/CD                             |
+| [Vận hành](docs/OPERATIONS.md)              | Workload, p95, freshness, alert, failure và cleanup     |
+| [Chi phí](docs/COST.md)                     | Giá AWS truy xuất thật và giả định ngân sách            |
+| [Nghiệm thu](docs/ACCEPTANCE.md)            | Đối chiếu mọi yêu cầu bắt buộc và trạng thái bằng chứng |
 
 Nguồn thông tin: [Công đoàn UTH](https://congdoan.ut.edu.vn/) · [Cổng UTH](https://uth.edu.vn/). Đây là dự án học tập; không phải cổng thông tin chính thức của trường.
 

@@ -2,29 +2,30 @@
 
 Chạy mọi lệnh `npm` từ thư mục gốc của dự án.
 
-| Muốn tìm hoặc sửa                                  | Vị trí                    |
-| -------------------------------------------------- | ------------------------- |
-| Trang HTML chính                                   | `frontend/index.html`     |
-| Luồng hiển thị, đăng nhập, biên tập                | `frontend/js/app.js`      |
-| Trạng thái URL và bản lưu tạm                      | `frontend/js/ui-state.js` |
-| Hiệu ứng và tiện ích cuộn trang                    | `frontend/js/motion.js`   |
-| Bố cục và giao diện                                | `frontend/styles/`        |
-| Logo và ảnh nguồn                                  | `frontend/assets/`        |
-| HTTP API, phân quyền                               | `backend/server.mjs`      |
-| Adapter của bản Vercel cũ                           | `api/index.mjs`           |
-| Kết nối SQLite/PostgreSQL                          | `backend/db.mjs`          |
-| Schema, migrations và snapshot nguồn thật          | `database/`               |
-| Tạo tài khoản local                                | `scripts/users/`          |
-| Nhập/khôi phục tin UTH                             | `scripts/data/`           |
-| Kiểm tra UI trên trình duyệt                       | `scripts/checks/`         |
-| Đo cache, freshness và gửi metric                  | `scripts/metrics/`        |
-| Ước tính chi phí AWS                               | `scripts/aws/`            |
-| Kiểm thử API/dữ liệu và luồng biên tập             | `tests/`                  |
-| Mẫu biến môi trường và cấu hình formatter          | `config/`                 |
-| Terraform AWS                                      | `infra/aws/`              |
-| Dockerfile và quy tắc loại file khỏi image context | `infra/docker/`           |
-| CI, triển khai và rollback                         | `.github/workflows/`      |
-| Database, thông tin riêng và kết quả trên máy      | `storage/`                |
+| Muốn tìm hoặc sửa                                  | Vị trí                     |
+| -------------------------------------------------- | -------------------------- |
+| Trang HTML chính                                   | `frontend/index.html`      |
+| Luồng hiển thị, đăng nhập, biên tập                | `frontend/js/app.js`       |
+| Trạng thái URL và bản lưu tạm                      | `frontend/js/ui-state.js`  |
+| Hiệu ứng và tiện ích cuộn trang                    | `frontend/js/motion.js`    |
+| Bố cục và giao diện                                | `frontend/styles/`         |
+| Logo và ảnh nguồn                                  | `frontend/assets/`         |
+| HTTP API, phân quyền                               | `backend/server.mjs`       |
+| Xác thực tài khoản Cognito                         | `backend/cognito-auth.mjs` |
+| Adapter của bản Vercel cũ                          | `api/index.mjs`            |
+| Kết nối SQLite/PostgreSQL                          | `backend/db.mjs`           |
+| Schema, migrations và snapshot nguồn thật          | `database/`                |
+| Tạo tài khoản local                                | `scripts/users/`           |
+| Nhập/khôi phục tin UTH                             | `scripts/data/`            |
+| Kiểm tra UI trên trình duyệt                       | `scripts/checks/`          |
+| Đo cache, freshness và gửi metric                  | `scripts/metrics/`         |
+| Ước tính chi phí AWS                               | `scripts/aws/`             |
+| Kiểm thử API/dữ liệu và luồng biên tập             | `tests/`                   |
+| Mẫu biến môi trường và cấu hình formatter          | `config/`                  |
+| Terraform AWS                                      | `infra/aws/`               |
+| Dockerfile và quy tắc loại file khỏi image context | `infra/docker/`            |
+| CI, triển khai và rollback                         | `.github/workflows/`       |
+| Database, thông tin riêng và kết quả trên máy      | `storage/`                 |
 
 ## Các file giữ ở gốc
 

@@ -500,9 +500,13 @@ export function createRequestHandler(deps = {}) {
         if (!isProd || !cognitoIssuer || !cognitoClientId) fail(404, 'Không tìm thấy');
         const data = await jsonBody(req, 4096);
         if (!data || typeof data !== 'object') fail(400, 'Thông tin tài khoản không hợp lệ.');
-        cognitoAccountClient ??= deps.cognitoClient ||
+        cognitoAccountClient ??=
+          deps.cognitoClient ||
           createCognitoAccountClient(new URL(cognitoIssuer).hostname.split('.')[1]);
-        return send(200, await cognitoAccountAction(cognitoAccountClient, cognitoClientId, data, fail));
+        return send(
+          200,
+          await cognitoAccountAction(cognitoAccountClient, cognitoClientId, data, fail),
+        );
       }
       if (url.pathname === '/api/auth/login') {
         allowMethods('POST');

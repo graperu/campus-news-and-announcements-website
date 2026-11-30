@@ -317,7 +317,7 @@ function errorBox() {
 }
 function picture(a, cls = 'card-image') {
   return a.image
-    ? `<img class="${cls}" src="${esc(a.image)}" alt="" loading="lazy">`
+    ? `<img class="${cls}" src="${esc(a.image)}" alt="" loading="eager" decoding="async">`
     : '<div class="text-visual" aria-hidden="true">UTH</div>';
 }
 function tag(a) {
@@ -717,6 +717,52 @@ function updateHeader() {
   });
   requestAnimationFrame(syncNavigation);
 }
+function homeSidebar(articles, filtered, featuredIds) {
+  const notices = articles.filter((a) => a.category_id === 'notices').slice(0, 4);
+  if (notices.length < 4) {
+    const used = new Set([...notices.map((n) => n.id), ...featuredIds]);
+    for (const item of articles) {
+      if (notices.length >= 4) break;
+      if (!used.has(item.id)) {
+        notices.push(item);
+        used.add(item.id);
+      }
+    }
+  }
+  if (!filtered && articles.length) {
+    const counts = {};
+    for (const item of articles) counts[item.category_id] = (counts[item.category_id] || 0) + 1;
+    state.categoryCounts = counts;
+  }
+  const dirRows = state.categories
+    .map((c) => {
+      const count = state.categoryCounts?.[c.id];
+      const active = state.category === c.id;
+      return `<button type="button" class="dir-link${active ? ' active' : ''}" data-pick-category="${esc(c.id)}"><span>${esc(c.name)}</span>${count != null ? `<span class="dir-count">${count}</span>` : ''}</button>`;
+    })
+    .join('');
+  return `<aside class="home-sidebar">
+    <div class="notice-board">
+      <span class="eyebrow">CẦN BIẾT</span>
+      <h3>Bảng thông tin</h3>
+      ${notices.map((a) => `<article class="notice"><div class="notice-meta"><span class="notice-cat">${esc(a.category_name)}</span><time datetime="${esc(a.published_at)}">${date(a.published_at)}</time></div><a data-route href="${href(a)}"><h4>${esc(a.title)} ↗</h4></a></article>`).join('')}
+      <p class="source-note">Tin dẫn nguồn được đối chiếu với cổng thông tin Công đoàn UTH. Xem bài gốc để đọc nội dung đầy đủ.</p>
+    </div>
+    ${
+      dirRows
+        ? `<div class="category-directory">
+      <span class="eyebrow">CHỦ ĐỀ</span>
+      <h3>Khám phá chuyên mục</h3>
+      <div class="dir-list">
+        <button type="button" class="dir-link${!state.category && !state.query ? ' active' : ''}" data-pick-category=""><span>Tất cả tin tức</span>${state.categoryCounts ? `<span class="dir-count">${Object.values(state.categoryCounts).reduce((s, n) => s + n, 0)}</span>` : ''}</button>
+        ${dirRows}
+      </div>
+    </div>`
+        : ''
+    }
+  </aside>`;
+}
+
 async function home() {
   const generation = viewGeneration;
   const params = new URLSearchParams();
@@ -729,20 +775,22 @@ async function home() {
       ? `Kết quả cho “${state.query}”`
       : state.categories.find((c) => c.id === state.category)?.name || 'Nhịp sống UTH.';
   let html = `<section class="intro"><div><span class="eyebrow">THE CAMPUS JOURNAL</span><h1>${esc(title)}</h1><p>Thông tin đáng tin cậy. Những kết nối có ý nghĩa.</p></div><div class="edition"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h3m2 0h3m-8 3h3"/></svg><div>HÔM NAY<strong>${date(new Date())}</strong></div></div></section>`;
+  const featuredIds = [];
   if (!filtered && articles.length) {
     const a = articles[0],
       b = articles[1];
-    html += `<section class="featured-grid" aria-label="Tin nổi bật"><article class="feature"><a data-route class="feature-media" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">${picture(a)}</a><div class="feature-content">${tag(a)}<a data-route href="${href(a)}"><h2>${esc(a.title)}</h2></a><div class="meta"><span>${esc(a.author_name)} · ${date(a.published_at)}</span><a data-route class="arrow-circle" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">↗</a></div></div></article>${b ? `<article class="side-feature"><a data-route class="side-media" href="${href(b)}" aria-label="Đọc ${esc(b.title)}">${picture(b)}</a><div class="side-content"><div>${tag(b)}</div><a data-route href="${href(b)}"><h2>${esc(b.title)}</h2></a>${b.source_url ? '' : `<p>${esc(b.summary)}</p>`}${meta(b)}</div></article>` : ''}</section>`;
+    if (a) featuredIds.push(a.id);
+    if (b) featuredIds.push(b.id);
+    html += `<section class="featured-grid" aria-label="Tin nổi bật"><article class="feature"><a data-route class="feature-media" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">${picture(a)}</a><div class="feature-content"><div class="feature-tags"><span class="feature-badge">Nổi bật</span>${tag(a)}</div><a data-route href="${href(a)}"><h2>${esc(a.title)}</h2></a>${a.summary ? `<p class="feature-summary">${esc(a.summary)}</p>` : ''}<div class="meta"><span>${esc(a.author_name)} · ${date(a.published_at)}</span><a data-route class="arrow-circle" href="${href(a)}" aria-label="Đọc ${esc(a.title)}">↗</a></div></div></article>${b ? `<article class="side-feature"><a data-route class="side-media" href="${href(b)}" aria-label="Đọc ${esc(b.title)}">${picture(b)}</a><div class="side-content"><div>${tag(b)}</div><a data-route href="${href(b)}"><h2>${esc(b.title)}</h2></a>${b.source_url ? '' : `<p>${esc(b.summary)}</p>`}${meta(b)}</div></article>` : ''}</section>`;
   }
   const feed = !filtered ? articles.slice(2) : articles;
   state.page = Math.max(1, Math.min(state.page, Math.ceil(feed.length / 8) || 1));
   history.replaceState(history.state, '', publicUrl(state));
   html += `<section class="section-title" id="news-heading" tabindex="-1"><h2>${filtered ? 'Tin tức' : 'Dòng tin mới nhất'}</h2><span class="result-count">${feed.length} bài viết${filtered ? ' phù hợp' : ''}</span></section>`;
   const offset = (state.page - 1) * 8,
-    items = feed.slice(offset, offset + 8),
-    notices = articles.filter((a) => a.category_id === 'notices').slice(0, 4);
+    items = feed.slice(offset, offset + 8);
   html += articles.length
-    ? `<div class="news-layout"><div id="news-feed"><div class="card-grid">${items.map(card).join('')}</div>${feed.length > 8 ? `<nav class="pagination" aria-label="Phân trang tin tức"><button class="button outline small" id="prev" ${state.page === 1 ? 'disabled' : ''}>← Trước</button><span>Trang ${state.page} / ${Math.ceil(feed.length / 8)}</span><button class="button outline small" id="next" ${offset + 8 >= feed.length ? 'disabled' : ''}>Tiếp →</button></nav>` : ''}</div><aside><div class="notice-board"><span class="eyebrow">CẦN BIẾT</span><h3>Bảng thông tin</h3>${(notices.length ? notices : feed.slice(0, 4)).map((a) => `<article class="notice"><time datetime="${esc(a.published_at)}">${date(a.published_at)}</time><a data-route href="${href(a)}"><h4>${esc(a.title)} ↗</h4></a></article>`).join('')}<p class="source-note">Tin dẫn nguồn được đối chiếu với cổng thông tin Công đoàn UTH. Xem bài gốc để đọc nội dung đầy đủ.</p></div></aside></div>`
+    ? `<div class="news-layout"><div id="news-feed"><div class="card-grid">${items.map(card).join('')}</div>${feed.length > 8 ? `<nav class="pagination" aria-label="Phân trang tin tức"><button class="button outline small" id="prev" ${state.page === 1 ? 'disabled' : ''}>← Trước</button><span>Trang ${state.page} / ${Math.ceil(feed.length / 8)}</span><button class="button outline small" id="next" ${offset + 8 >= feed.length ? 'disabled' : ''}>Tiếp →</button></nav>` : ''}</div>${homeSidebar(articles, filtered, featuredIds)}</div>`
     : `<div class="empty"><span class="eyebrow">UTH CAMPUS</span><h2>${filtered ? 'Chưa tìm thấy bài phù hợp' : 'Những câu chuyện đang chờ được viết.'}</h2><p>${filtered ? 'Thử từ khóa khác hoặc chọn tất cả tin tức.' : 'Chưa có bài viết được xuất bản. Ban biên tập có thể tạo bài mới hoặc nhập tin có nguồn chính thức.'}</p><button class="button outline" id="empty-action">${filtered ? 'Xem tất cả tin' : 'Vào không gian biên tập'} ↗</button></div>`;
   html +=
     state.config?.authAvailable === false
@@ -752,6 +800,14 @@ async function home() {
   $('#content').innerHTML = html;
   syncNavigation();
   bindPublicPagination();
+  document.querySelectorAll('[data-pick-category]').forEach((button) => {
+    button.onclick = () => {
+      state.category = button.dataset.pickCategory;
+      state.page = 1;
+      state.query = '';
+      navigate(publicUrl(state));
+    };
+  });
   $('#empty-action')?.addEventListener('click', () => {
     if (filtered) {
       state.query = '';
@@ -1045,7 +1101,7 @@ async function workspace() {
   const distinct = new Set(versions.map((v) => v.article_id)).size;
   const wide = matchMedia('(min-width:761px)').matches;
   $('#content').innerHTML =
-    `<section class="intro"><div><span class="eyebrow">EDITORIAL STUDIO</span><h1>Không gian biên tập.</h1><p>Xin chào ${esc(state.user.name)}. Cùng đưa những câu chuyện đến cộng đồng.</p></div><button id="new-article" class="button">＋ Viết bài mới</button></section><details class="workspace-overview" ${wide ? 'open' : ''}><summary>Tổng quan · ${distinct} bài viết</summary><div class="stat-grid"><div class="stat"><strong>${distinct}</strong><span>Bài viết có quyền xem</span></div><div class="stat"><strong>${versions.filter((v) => v.status === 'submitted').length}</strong><span>Phiên bản chờ duyệt</span></div><div class="stat"><strong>${versions.filter((v) => v.status === 'draft').length}</strong><span>Phiên bản nháp</span></div><div class="stat"><strong>${history.length}</strong><span>Lượt xuất bản</span></div></div></details><div class="workspace-tabs"><button data-tab="articles">Bài viết & duyệt bài</button><button data-tab="history">Lịch sử xuất bản</button>${state.user.role === 'editor' ? '<button data-tab="manage">Quản lý</button><button data-tab="ops">Vận hành</button>' : ''}</div><div id="workspace-body"></div>`;
+    `<section class="intro"><div><span class="eyebrow">EDITORIAL STUDIO</span><h1>Không gian biên tập.</h1><p>Xin chào ${esc(state.user.name)}. Cùng đưa những câu chuyện đến cộng đồng.</p></div><button id="new-article" class="button">＋ Viết bài mới</button></section><details class="workspace-overview" ${wide ? 'open' : ''}><summary>Tổng quan · ${distinct} bài viết</summary><div class="stat-grid"><div class="stat"><div class="stat-top"><strong>${distinct}</strong><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 5h8M8 13h8M8 17h5"/></svg></span></div><span>Bài viết có quyền xem</span></div><div class="stat"><div class="stat-top"><strong>${versions.filter((v) => v.status === 'submitted').length}</strong><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><span>Phiên bản chờ duyệt</span></div><div class="stat"><div class="stat-top"><strong>${versions.filter((v) => v.status === 'draft').length}</strong><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5V20Z"/></svg></span></div><span>Phiên bản nháp</span></div><div class="stat"><div class="stat-top"><strong>${history.length}</strong><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></div><span>Lượt xuất bản</span></div></div></details><div class="workspace-tabs"><button data-tab="articles">Bài viết & duyệt bài</button><button data-tab="history">Lịch sử xuất bản</button>${state.user.role === 'editor' ? '<button data-tab="manage">Quản lý</button><button data-tab="ops">Vận hành</button>' : ''}</div><div id="workspace-body"></div>`;
   const queueStatuses = state.user.role === 'editor' ? ['submitted', 'approved'] : ['rejected'];
   const queued = versions.filter((v) => queueStatuses.includes(v.status));
   if (queued.length) {

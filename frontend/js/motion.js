@@ -11,7 +11,7 @@ const surfaces = [
   ['feature', '#content .feature,#content .side-feature', 'rise'],
   ['section', '#content .section-title', 'rise'],
   ['card', '#content .card', 'rise'],
-  ['sidebar', '#content .notice-board', 'rise'],
+  ['sidebar', '#content .notice-board,#content .category-directory', 'rise'],
   ['community', '#content .community', 'rise'],
   [
     'article',

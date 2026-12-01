@@ -16,10 +16,10 @@ echo 2. Sign in and approve access for the AWS command-line tool.
 echo 3. Paste the authorization code from AWS into THIS window.
 echo Do not send passwords, OTPs, access keys, or the code in chat.
 echo.
-"%CAMPUS_AWS_CLI%" login --remote --profile uth-campus-other --region us-east-2 --no-cli-pager
+"%CAMPUS_AWS_CLI%" login --remote --profile uth-campus-demo-2656 --region ap-southeast-2 --no-cli-pager
 if errorlevel 1 goto failed
 echo.
-"%CAMPUS_AWS_CLI%" sts get-caller-identity --profile uth-campus-other --region us-east-2 --no-cli-pager
+"%CAMPUS_AWS_CLI%" sts get-caller-identity --profile uth-campus-demo-2656 --region ap-southeast-2 --no-cli-pager
 if errorlevel 1 goto failed
 echo.
 echo AWS sign-in completed. Return to the assistant to continue deployment.

@@ -2,36 +2,38 @@
 
 ## Môi trường đang chạy
 
-Campus News chạy trên tài khoản AWS đuôi `6750` ở Ohio (`us-east-2`). [Mở website](https://d21ssbp4q0qlu9.cloudfront.net)
+Bản chính UTH Campus chạy trên tài khoản AWS đuôi `2656` ở Sydney (`ap-southeast-2`). [Mở website](https://dqai1tudkpuli.cloudfront.net)
 
-| Thành phần                | Kiểm tra ngày 30/11/2026                                                                                                                                                                                                               |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CloudFront và ECS Fargate | Trang chủ và `/health` trả HTTP 200. Dịch vụ ECS `uth-campus-d0175078` đã ổn định.                                                                                                                                                     |
-| ECR và mã nguồn           | ECS đang chạy image của commit `9c3af30`, triển khai qua [GitHub Actions](https://github.com/graperu/campus-news-and-announcements-website/actions/runs/46380736628).                                                                  |
-| RDS PostgreSQL            | Đã đối chiếu 8 bảng sau khi nhập dữ liệu. API trả 30 tin. RDS ở mạng riêng và giữ bản sao lưu tự động 1 ngày.                                                                                                                          |
-| Cognito                   | Campus News hiển thị biểu mẫu tiếng Việt. Đã kiểm tra trang đăng nhập, đăng ký và thông báo sai thông tin trên Chrome ở chiều rộng 1280 px và 390 px. Chưa kiểm thử nhận mã trong hộp thư thật hoặc đăng nhập bằng tài khoản biên tập. |
+| Thành phần | Tài nguyên Sydney |
+| --- | --- |
+| CloudFront | Distribution `E11I59MXG36OSO` |
+| ALB, ECS và RDS | Tìm theo tên `uth-demo-97449f3d` trong AWS Console |
+| Dữ liệu | 30 bài UTH, 5 chuyên mục, 20 PDF liên kết. RDS riêng tư, giữ backup 1 ngày |
+| Cognito | User pool `ap-southeast-2_HBQvtV08S`. Ba vai trò demo đã đăng nhập qua website |
 
-Terraform state của tài khoản `6750` nằm cục bộ trong `storage/tmp/aws-6750/`. Dùng đúng state này và xác minh số tài khoản bằng STS trước khi thay đổi hạ tầng. State chứa thông tin nhạy cảm và phải được giữ ngoài Git.
+Image của bản Sydney được build từ nhánh `demo-2656` và triển khai bằng Terraform. Mã nguồn chính ở `main`. Terraform state Sydney nằm cục bộ trong `storage/tmp/uth-demo-2656/` và phải giữ ngoài Git. Xác minh đúng tài khoản bằng STS trước khi áp dụng thay đổi.
+
+Cảnh báo CloudFront qua email được để lại trên Sydney. Các biến GitHub Actions cấp repository cần được đối chiếu với tài khoản đích trước khi dùng workflow deploy.
 
 ## Điều kiện
 
 - AWS account và phương thức đăng nhập hợp lệ do chủ tài khoản tự thiết lập.
 - Quyền tạo VPC, CloudFront VPC origin, ECS/Fargate, ECR, RDS PostgreSQL, S3, Cognito, Secrets Manager, IAM/OIDC, SNS, CloudWatch và Budgets.
 - AWS CLI, Terraform >= 1.9, Docker hoặc CI runner có Docker.
-- Môi trường đang chạy dùng Ohio (`us-east-2`). CloudFront alarm ở `us-east-1`.
+- Môi trường chính dùng Sydney (`ap-southeast-2`). CloudFront alarm cần quyền ở `us-east-1`.
 - Kiểm tra quota SG (CloudFront prefix list có trọng số), Fargate task, RDS, VPC origin và hỗ trợ dịch vụ trong tài khoản học tập.
 
 AWS CLI v2 hỗ trợ đăng nhập bằng trình duyệt và phiên truy cập tạm thời:
 
 ```powershell
-aws login --profile uth-campus-other --region us-east-2
-$env:AWS_PROFILE='uth-campus-other'
+aws login --profile uth-campus-demo-2656 --region ap-southeast-2
+$env:AWS_PROFILE='uth-campus-demo-2656'
 aws sts get-caller-identity
 ```
 
 Chủ tài khoản tự xác nhận đăng nhập trong trình duyệt. Không gửi mật khẩu, OTP hoặc access key vào chat. Xem [hướng dẫn đăng nhập CLI của AWS](https://docs.aws.amazon.com/signin/latest/userguide/command-line-sign-in.html). Kiểm tra plan/credit của tài khoản trước khi apply; không tự nâng cấp sang Paid plan. Budget là cảnh báo, không phải giới hạn chi tiêu cứng.
 
-Nếu cần mở trình duyệt thủ công, thêm `--remote` vào lệnh đăng nhập. Mở URL trong terminal và dán mã xác nhận vào chính terminal đó. Sau đăng nhập, dùng STS để xác nhận số tài khoản kết thúc bằng `6750`.
+Nếu cần mở trình duyệt thủ công, thêm `--remote` vào lệnh đăng nhập. Mở URL trong terminal và dán mã xác nhận vào chính terminal đó. Sau đăng nhập, dùng STS để xác nhận số tài khoản kết thúc bằng `2656`.
 
 Không cần mua domain: người dùng truy cập domain HTTPS do CloudFront cấp. ALB là internal trong private subnets qua CloudFront VPC origin.
 
@@ -55,7 +57,7 @@ CloudFront VPC origin có thể mất nhiều phút để chuyển trạng thái
 - Biểu mẫu đăng nhập, đăng ký, xác minh email và đặt lại mật khẩu nằm trong Campus News. Máy chủ gọi Cognito qua `/api/auth/cognito`, còn email chứa mã xác minh dùng mẫu tiếng Việt của user pool. Tài khoản tự đăng ký có quyền người đọc. Quyền tác giả và biên tập viên được cấp riêng qua nhóm Cognito.
 - Trang Cognito Managed Login v2 vẫn dùng `infra/aws/cognito-managed-login.json` và `frontend/assets/uth-logo.png` cho các luồng được Cognito lưu trữ.
 - Sau đó editor có thể mời tác giả/người đọc qua mục Quản lý. Cognito gửi email mời; task role chỉ được tạo user và thêm group trong user pool của dự án.
-- Xác nhận email đăng ký SNS để nhận alert.
+- Nếu có bật SNS, xác nhận email đăng ký để nhận cảnh báo.
 
 ## CI/CD qua GitHub OIDC
 

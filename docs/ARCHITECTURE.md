@@ -1,14 +1,14 @@
 # Kiến trúc UTH Campus
 
-**Môi trường đang chạy:** tài khoản AWS đuôi `6750`, khu vực Ohio (`us-east-2`). CloudFront phục vụ website qua HTTPS, chuyển các request cần xử lý tới ALB nội bộ và ECS Fargate. [Mở UTH Campus](https://d21ssbp4q0qlu9.cloudfront.net)
+**Môi trường đang chạy:** tài khoản AWS đuôi `2656`, khu vực Sydney (`ap-southeast-2`). CloudFront phục vụ website qua HTTPS, chuyển các request cần xử lý tới ALB nội bộ và ECS Fargate. [Mở UTH Campus](https://dqai1tudkpuli.cloudfront.net)
 
 | Thành phần  | Tài nguyên đang chạy                                                                    |
 | ----------- | --------------------------------------------------------------------------------------- |
-| CloudFront  | `E2UWHXVFRK4WKE`, domain `d21ssbp4q0qlu9.cloudfront.net`                                |
-| ECS Fargate | Cluster và service `uth-campus-d0175078`, task definition revision `5` tại lần kiểm tra |
-| PostgreSQL  | RDS `uth-campus-d0175078`, Single-AZ ở `us-east-2a`, mã hóa lưu trữ, truy cập riêng     |
-| S3          | `uth-campus-d0175078-uploads`, bật cả bốn tùy chọn Block Public Access                  |
-| Cognito     | User Pool `us-east-2_Xjvi9w7Xt`, nhóm `reader`, `author`, `editor`                      |
+| CloudFront  | `E11I59MXG36OSO`, domain `dqai1tudkpuli.cloudfront.net`                                |
+| ECS Fargate | Cluster và service `uth-demo-97449f3d` |
+| PostgreSQL  | RDS `uth-demo-97449f3d`, Single-AZ ở Sydney, mã hóa lưu trữ, truy cập riêng     |
+| S3          | `uth-demo-97449f3d-uploads`, bật cả bốn tùy chọn Block Public Access                  |
+| Cognito     | User Pool `ap-southeast-2_HBQvtV08S`, nhóm `reader`, `author`, `editor`                      |
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,7 @@ flowchart TD
         SEC[Secrets Manager] -->|execution role injection| ECS
         ECS --> CW[CloudWatch Logs]
         CF --> MON[CloudWatch metrics / alarm]
-        MON --> SNS[SNS email notification]
+        MON -.-> SNS[SNS email · chưa bật ở Sydney]
         GH[GitHub Actions OIDC] --> ECR[ECR immutable image]
         GH --> ECS
     end

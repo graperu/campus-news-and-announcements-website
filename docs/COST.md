@@ -1,6 +1,6 @@
 # Dự toán chi phí AWS
 
-Số liệu bên dưới là dự toán cho Singapore (`ap-southeast-1`) ngày **16/11/2026**. SKU và đơn giá tại thời điểm đó nằm trong `evidence/cost-estimate.json`. Môi trường hiện chạy ở Ohio (`us-east-2`). Cần tính lại với giá và cấu hình Ohio trước khi đưa vào báo cáo chi phí.
+Số liệu bên dưới là dự toán cho Singapore (`ap-southeast-1`) ngày **16/11/2026**. SKU và đơn giá tại thời điểm đó nằm trong `evidence/cost-estimate.json`. Môi trường hiện chạy ở Sydney (`ap-southeast-2`). Cần tính lại với giá và cấu hình Sydney trước khi đưa vào báo cáo chi phí.
 
 ## Workload giả định để tính ngân sách
 

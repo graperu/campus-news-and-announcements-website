@@ -24,7 +24,7 @@ npm run test:browser
 Sau khi triển khai, chọn một slug thật từ public API:
 
 ```powershell
-$env:ARTICLE_URL = 'https://d21ssbp4q0qlu9.cloudfront.net/api/public/articles/YOUR_SLUG'
+$env:ARTICLE_URL = 'https://dqai1tudkpuli.cloudfront.net/api/public/articles/YOUR_SLUG'
 $env:REQUESTS = '200'
 npm run test:cache
 ```

@@ -4,7 +4,7 @@ Website tin tức và biên tập nội dung cho cộng đồng **Trường Đ�
 
 Frontend và backend chạy cùng origin, có phân quyền Reader / Author / Editor, quản lý phiên bản, duyệt/xuất bản bài và lưu lịch sử. Không tạo bài viết hoặc tài khoản demo tự động. Dữ liệu ban đầu là **30 bài có tóm tắt riêng dựa trên nguồn chính thức** từ Công đoàn UTH, kèm ngày đăng, ảnh, liên kết bài gốc và **20 tài liệu PDF gốc**.
 
-**Bản đang chạy:** [UTH Campus trên AWS](https://d21ssbp4q0qlu9.cloudfront.net). CloudFront phục vụ website và API, ECS Fargate chạy ứng dụng, còn Amazon RDS PostgreSQL lưu 30 tin UTH. Người đọc đăng ký qua **Đăng nhập → Đăng ký** và xác minh email. Các biểu mẫu tài khoản dùng tiếng Việt, với Cognito xử lý xác thực. Luồng biên tập bằng tài khoản thật vẫn chờ nghiệm thu. Xem [triển khai AWS](docs/AWS_DEPLOYMENT.md) và [ma trận nghiệm thu](docs/ACCEPTANCE.md).
+**Website chính (AWS Sydney, tài khoản đuôi `2656`):** [UTH Campus trên AWS](https://dqai1tudkpuli.cloudfront.net). CloudFront phục vụ website và API, ECS Fargate chạy ứng dụng, còn Amazon RDS PostgreSQL lưu 30 tin UTH. Người đọc đăng ký qua **Đăng nhập → Đăng ký** và xác minh email. Các biểu mẫu tài khoản dùng tiếng Việt, với Cognito xử lý xác thực. Luồng biên tập bằng tài khoản thật vẫn chờ nghiệm thu. Xem [triển khai AWS](docs/AWS_DEPLOYMENT.md) và [ma trận nghiệm thu](docs/ACCEPTANCE.md).
 
 ## Chạy local
 

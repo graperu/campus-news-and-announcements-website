@@ -51,7 +51,7 @@ npm run test:workflow
 ```powershell
 # Bỏ credential local trước khi kiểm tra website công khai.
 Remove-Item Env:ADMIN_LOGIN_FILE -ErrorAction SilentlyContinue
-$env:TEST_BASE_URL='https://d21ssbp4q0qlu9.cloudfront.net'
+$env:TEST_BASE_URL='https://dqai1tudkpuli.cloudfront.net'
 npm run test:ui:motion
 ```
 

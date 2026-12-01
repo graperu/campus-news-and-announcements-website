@@ -1076,6 +1076,11 @@ function openWorkspace() {
   navigate(workspaceUrl(state));
 }
 $('#workspace').onclick = openWorkspace;
+let workspaceSnapshot;
+function canReuseWorkspace() {
+  return !!state.user && workspaceSnapshot?.user === state.user && !!$('#workspace-body');
+}
+
 async function workspace() {
   const generation = viewGeneration;
   if (!state.user) {
@@ -1092,11 +1097,13 @@ async function workspace() {
   try {
     [versions, history] = await Promise.all([api('/api/editorial'), api('/api/history')]);
   } catch (error) {
+    if (generation !== viewGeneration) return;
     if (!state.user) return workspace();
     throw error;
   }
   if (generation !== viewGeneration) return;
   if (state.user.role !== 'editor' && ['manage', 'ops'].includes(state.tab)) state.tab = 'articles';
+  workspaceSnapshot = { user: state.user, versions, history };
   state.versions = versions;
   const distinct = new Set(versions.map((v) => v.article_id)).size;
   const wide = matchMedia('(min-width:761px)').matches;
@@ -1120,14 +1127,27 @@ async function workspace() {
     };
   }
   $('#new-article').onclick = () => editArticle();
-  document.querySelectorAll('[data-tab]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tab === state.tab);
-    b.setAttribute('aria-pressed', String(b.dataset.tab === state.tab));
-    b.onclick = () => {
-      state.tab = b.dataset.tab;
-      navigate(workspaceUrl(state));
-    };
-  });
+  $('.workspace-tabs')
+    .querySelectorAll('[data-tab]')
+    .forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.tab !== state.tab) navigate(workspaceUrl({ ...state, tab: b.dataset.tab }));
+      };
+    });
+  await renderWorkspacePanel();
+}
+
+async function renderWorkspacePanel() {
+  const { versions, history } = workspaceSnapshot;
+  const generation = viewGeneration;
+  const wide = matchMedia('(min-width:761px)').matches;
+  $('.workspace-tabs')
+    .querySelectorAll('[data-tab]')
+    .forEach((button) => {
+      const active = button.dataset.tab === state.tab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
   if (state.tab === 'history') renderHistory(history, versions);
   else if (state.tab === 'manage' && state.user.role === 'editor') {
     $('#workspace-body').innerHTML =
@@ -1157,7 +1177,18 @@ async function workspace() {
       });
     };
   } else if (state.tab === 'ops' && state.user.role === 'editor') {
-    const m = await api('/api/ops/metrics');
+    const panel = $('#workspace-body');
+    panel.innerHTML = '<p role="status">Đang tải số liệu vận hành…</p>';
+    let m;
+    try {
+      m = await api('/api/ops/metrics');
+    } catch (error) {
+      if (generation !== viewGeneration) return;
+      if (!state.user) return workspace();
+      panel.innerHTML = `<p role="alert">${esc(error.message)}</p><button class="button outline" id="retry-metrics">Thử lại</button>`;
+      $('#retry-metrics').onclick = () => run(renderWorkspacePanel, { preserveContent: true });
+      return;
+    }
     if (generation !== viewGeneration) return;
     const scheduledCount = versions.filter((v) => v.status === 'scheduled').length;
     $('#workspace-body').innerHTML =
@@ -1636,11 +1667,19 @@ async function route() {
       return;
     }
     await article(slug);
-  } else if (new URLSearchParams(location.search).get('view') === 'workspace') await workspace();
-  else await home();
+  } else if (isWorkspaceRoute()) {
+    if (canReuseWorkspace()) await renderWorkspacePanel();
+    else await workspace();
+  } else await home();
 }
+function isWorkspaceRoute() {
+  return (
+    location.pathname === '/' && new URLSearchParams(location.search).get('view') === 'workspace'
+  );
+}
+
 function loadingView() {
-  const editorial = new URLSearchParams(location.search).get('view') === 'workspace';
+  const editorial = isWorkspaceRoute();
   const label = editorial
     ? 'Đang tải không gian biên tập…'
     : state.query
@@ -1657,11 +1696,12 @@ function loadingView() {
     `<div class="loading-shell" aria-hidden="true"><p class="loading-caption">${label}</p><div class="skeleton skeleton-heading"></div><div class="skeleton skeleton-line"></div><div class="skeleton-grid">${Array.from({ length: editorial ? 4 : 3 }, () => '<div class="skeleton-card"><div class="skeleton skeleton-picture"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div></div>').join('')}</div></div>`;
   refreshMotion();
 }
-async function run(fn) {
+async function run(fn, { preserveContent = false } = {}) {
   const generation = ++viewGeneration;
   viewController?.abort();
   viewController = new AbortController();
-  loadingView();
+  if (preserveContent) $('#content').setAttribute('aria-busy', 'true');
+  else loadingView();
   try {
     await fn();
     return generation === viewGeneration;
@@ -1696,8 +1736,9 @@ async function navigate(path) {
   }
   history.replaceState({ ...history.state, scrollY }, '', location.href);
   history.pushState({ index: ++routeIndex, scrollY: 0 }, '', path);
-  await run(route);
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  const preserveContent = isWorkspaceRoute() && canReuseWorkspace();
+  if ((await run(route, { preserveContent })) && !preserveContent)
+    window.scrollTo({ top: 0, behavior: 'instant' });
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-route],a.brand');
@@ -1720,21 +1761,26 @@ window.addEventListener('popstate', async () => {
   if ($('#dialog').open) await dismissDialog($('#dialog'));
   routeIndex = nextIndex;
   const y = history.state?.scrollY || 0;
-  await run(route);
-  window.scrollTo({ top: y, behavior: 'instant' });
+  if (await run(route, { preserveContent: isWorkspaceRoute() && canReuseWorkspace() }))
+    window.scrollTo({ top: y, behavior: 'instant' });
 });
 
 run(async () => {
   const params = new URLSearchParams(location.search);
   const config = api('/api/config');
-  const auth = params.has('code') || params.has('error')
-    ? config.then(async (value) => {
-        state.config = value;
-        await finishOAuth();
-        return api('/api/auth/me');
-      })
-    : api('/api/auth/me');
-  const [configuration, categories, session] = await Promise.all([config, api('/api/categories'), auth]);
+  const auth =
+    params.has('code') || params.has('error')
+      ? config.then(async (value) => {
+          state.config = value;
+          await finishOAuth();
+          return api('/api/auth/me');
+        })
+      : api('/api/auth/me');
+  const [configuration, categories, session] = await Promise.all([
+    config,
+    api('/api/categories'),
+    auth,
+  ]);
   state.config = configuration;
   state.categories = categories;
   state.user = session.user;
